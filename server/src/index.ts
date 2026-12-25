@@ -1,27 +1,51 @@
 import http from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { handleIngest } from './routes/ingest.ts';
 import { handleGenerate } from './routes/generate.ts';
 import { handleAudio } from './routes/audio.ts';
 import { handleProgress } from './routes/progress.ts';
+import { handleClaimHabit, handleGetHabit } from './routes/habit.ts';
 import { attachRecallWebSocket } from './ws/recall.ts';
 
-const PORT = Number(process.env.PORT ?? 3001);
+export function createAppServer(): http.Server {
+  const server = http.createServer(async (req, res) => {
+    const url = req.url ?? '/';
+    const method = req.method ?? 'GET';
 
-const server = http.createServer(async (req, res) => {
-  const url = req.url ?? '/';
-  if (url.startsWith('/api/ingest')) return handleIngest(req, res);
-  if (url.startsWith('/api/generate')) return handleGenerate(req, res);
-  if (url.startsWith('/api/audio')) return handleAudio(req, res);
-  if (url.startsWith('/api/progress')) return handleProgress(req, res);
+    if (method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      });
+      res.end();
+      return;
+    }
 
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ ok: true, service: 'kitaab-band' }));
-});
+    if (url.startsWith('/api/habit/claim') && method === 'POST') return handleClaimHabit(req, res);
+    if (url.startsWith('/api/habit') && method === 'GET') return handleGetHabit(req, res);
+    if (url.startsWith('/api/ingest')) return handleIngest(req, res);
+    if (url.startsWith('/api/generate')) return handleGenerate(req, res);
+    if (url.startsWith('/api/audio')) return handleAudio(req, res);
+    if (url.startsWith('/api/progress')) return handleProgress(req, res);
 
-const wss = new WebSocketServer({ server, path: '/ws/recall' });
-attachRecallWebSocket(wss);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, service: 'kitaab-band' }));
+  });
 
-server.listen(PORT, () => {
-  console.log(`Kitaab Band server listening on http://localhost:${PORT}`);
-});
+  const wss = new WebSocketServer({ server, path: '/ws/recall' });
+  attachRecallWebSocket(wss);
+  return server;
+}
+
+const isDirectRun =
+  process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isDirectRun) {
+  const PORT = Number(process.env.PORT ?? 3001);
+  const server = createAppServer();
+  server.listen(PORT, () => {
+    console.log(`Kitaab Band server listening on http://localhost:${PORT}`);
+  });
+}

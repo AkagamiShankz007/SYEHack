@@ -2,8 +2,10 @@
   "name": "kitaab-band",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Read a little, close the book, tell it back.",
   "scripts": {
+    "test": "node --test tests/*.test.ts",
     "dev:web": "npm --prefix web run dev",
     "dev:server": "npm --prefix server run dev",
     "build:web": "npm --prefix web run build",
