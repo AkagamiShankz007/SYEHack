@@ -2,6 +2,8 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { handleIngest } from './routes/ingest.ts';
+import { handleIngest as handleIntake } from './routes/intake.ts';
+import { handleCreateSession, handleGetMetrics, handleGetSession } from './routes/session.ts';
 import { handleGenerate } from './routes/generate.ts';
 import { handleAudio } from './routes/audio.ts';
 import { handleProgress } from './routes/progress.ts';
@@ -25,6 +27,13 @@ export function createAppServer(): http.Server {
 
     if (url.startsWith('/api/habit/claim') && method === 'POST') return handleClaimHabit(req, res);
     if (url.startsWith('/api/habit') && method === 'GET') return handleGetHabit(req, res);
+    if (url.startsWith('/api/intake')) return handleIntake(req, res);
+    if (url === '/api/session' && method === 'POST') return handleCreateSession(req, res);
+    if (url.startsWith('/api/session/') && method === 'GET') {
+      const id = new URL(url, 'http://localhost').pathname.split('/')[3] ?? '';
+      return handleGetSession(req, res, id);
+    }
+    if (url.startsWith('/api/metrics') && method === 'GET') return handleGetMetrics(req, res);
     if (url.startsWith('/api/ingest')) return handleIngest(req, res);
     if (url.startsWith('/api/generate')) return handleGenerate(req, res);
     if (url.startsWith('/api/audio')) return handleAudio(req, res);
