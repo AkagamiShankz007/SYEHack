@@ -1,8 +1,377 @@
+import { useEffect, useState, type ChangeEvent, type DragEvent } from 'react';
+import type { HabitState } from '../../../packages/contracts/index.ts';
+import { FIXTURE_BOOK_ID, FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
+import { Button, Card, HonestState, StreakFlame, Toast } from '../components/kit/index.tsx';
+import {
+  SUPPORTED_UI_LANGS,
+  VOICE_PROFILES,
+  switchLanguageAndVoice,
+  type UiLang,
+} from '../i18n/catalogue.ts';
+
+interface IngestSummary {
+  id: string;
+  bookId: string;
+  title: string;
+  lineCount: number;
+  byteLength: number;
+  deduplicated: boolean;
+  contentHash: string;
+}
+
+const API_BASE = 'http://localhost:3001';
+
+const CURATED_SHELF = [
+  {
+    id: FIXTURE_BOOK_ID,
+    title: 'Fixture Book (40 lines)',
+    author: 'Public-domain fixture pack',
+    text: FIXTURE_LINES.map((l) => l.text).join('\n'),
+  },
+  {
+    id: 'cabuliwallah',
+    title: 'Cabuliwallah',
+    author: 'Rabindranath Tagore',
+    text: 'My five-year-old daughter Mini cannot live without chattering.\nI really believe that in all her life she has not wasted a minute in silence.\nOne morning, when I was in the midst of the seventeenth chapter of my new novel, my little Mini stole into the room.',
+  },
+];
+
 export function Home() {
+  const [lang, setLang] = useState<UiLang>('en');
+  const [pasteText, setPasteText] = useState('');
+  const [urlInput, setUrlInput] = useState('');
+  const [kindleText, setKindleText] = useState('');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error' | 'offline'>('idle');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lastIngest, setLastIngest] = useState<IngestSummary | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [habit, setHabit] = useState<HabitState | null>(null);
+
+  const switched = switchLanguageAndVoice(lang);
+  const t = switched.strings;
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE}/api/habit?deviceId=home-preview`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: HabitState | null) => {
+        if (active && data) setHabit(data);
+      })
+      .catch(() => {
+        if (active) setHabit(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function showToast(message: string) {
+    setToast(message);
+    window.setTimeout(() => setToast(null), 2600);
+  }
+
+  async function submitIntake(payload: Record<string, unknown>) {
+    setStatus('loading');
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/intake`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, lang: lang === 'hinglish' ? 'en' : lang }),
+      });
+      const data = (await res.json()) as Partial<IngestSummary> & { error?: string };
+      if (!res.ok) {
+        setStatus('error');
+        setErrorMsg(data.error ?? t.statusError);
+        return;
+      }
+      setLastIngest(data as IngestSummary);
+      setStatus('ready');
+      showToast(`${t.statusReady}: ${data.lineCount ?? 0} ${t.linesLabel}`);
+    } catch {
+      setStatus('offline');
+      setErrorMsg(t.statusOffline);
+    }
+  }
+
+  async function handleFile(file: File) {
+    const isBinary = /\.(epub|docx|doc|pdf|azw3|azw|mobi)$/i.test(file.name);
+    if (isBinary) {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 1) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      await submitIntake({
+        mode: 'file',
+        filename: file.name,
+        title: file.name,
+        contentBase64: btoa(binary),
+      });
+      return;
+    }
+    const text = await file.text();
+    await submitIntake({
+      mode: 'file',
+      filename: file.name,
+      title: file.name,
+      text,
+    });
+  }
+
+  function onFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (file) void handleFile(file);
+  }
+
+  function onDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const file = event.dataTransfer.files?.[0];
+    if (file) void handleFile(file);
+  }
+
   return (
-    <main>
-      <h1>Kitaab Band</h1>
-      <p>Read a little, close the book, tell it back.</p>
-    </main>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kb-space-4)' }}>
+      <Card>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div>
+            <h1 style={{ margin: 0, fontFamily: 'var(--kb-font-serif)', fontSize: 'var(--kb-text-2xl)' }}>
+              {t.appName}
+            </h1>
+            <p style={{ margin: '0.25rem 0 0', color: 'var(--kb-ink-muted)' }}>{t.tagline}</p>
+          </div>
+          {habit ? (
+            <StreakFlame days={habit.streakDays} />
+          ) : (
+            <span style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+              {t.streakUnavailable}
+            </span>
+          )}
+        </div>
+
+        <div style={{ marginTop: 'var(--kb-space-3)' }}>
+          <label
+            htmlFor="kb-lang-select"
+            style={{ display: 'block', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)', marginBottom: '0.25rem' }}
+          >
+            {t.langLabel} · {t.voiceReady}: {VOICE_PROFILES[lang].bulbulVoiceId}
+          </label>
+          <select
+            id="kb-lang-select"
+            aria-label={t.langLabel}
+            value={lang}
+            onChange={(e) => {
+              const next = e.target.value as UiLang;
+              setLang(next);
+              const res = switchLanguageAndVoice(next);
+              showToast(`${res.voice.label} · ${res.switchMs} ms`);
+            }}
+            style={{
+              minHeight: '44px',
+              padding: '0.5rem 0.75rem',
+              borderRadius: 'var(--kb-radius)',
+              border: '1px solid var(--kb-border)',
+              background: 'var(--kb-paper)',
+              color: 'var(--kb-ink)',
+            }}
+          >
+            {SUPPORTED_UI_LANGS.map((code) => (
+              <option key={code} value={code}>
+                {VOICE_PROFILES[code].label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </Card>
+
+      {status === 'loading' && <HonestState status="loading" message={t.statusLoading} />}
+      {status === 'error' && errorMsg && <HonestState status="error" message={errorMsg} />}
+      {status === 'offline' && errorMsg && <HonestState status="offline" message={errorMsg} />}
+      {status === 'idle' && !lastIngest && <HonestState status="empty" message={t.statusEmpty} />}
+      {status === 'ready' && lastIngest && (
+        <Card title={t.statusReady}>
+          <p style={{ margin: 0, fontSize: 'var(--kb-text-sm)' }}>
+            <strong>{lastIngest.title}</strong> · {lastIngest.lineCount} {t.linesLabel} ·{' '}
+            <code>{lastIngest.contentHash.slice(0, 10)}</code>
+          </p>
+          {lastIngest.deduplicated ? (
+            <p style={{ margin: '0.25rem 0 0', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+              {t.deduplicatedNote}
+            </p>
+          ) : null}
+        </Card>
+      )}
+
+      <Card title={t.intakeFileTitle}>
+        <div
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={onDrop}
+          style={{
+            border: '1px dashed var(--kb-border)',
+            borderRadius: 'var(--kb-radius)',
+            padding: 'var(--kb-space-4)',
+            textAlign: 'center',
+          }}
+        >
+          <p style={{ margin: '0 0 0.5rem', fontSize: 'var(--kb-text-sm)' }}>{t.intakeFileDrop}</p>
+          <p style={{ margin: '0 0 0.75rem', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+            {t.intakeFileHint}
+          </p>
+          <input
+            type="file"
+            aria-label={t.intakeFileTitle}
+            accept=".epub,.pdf,.txt,.docx,.doc,.md,.rtf,.azw3,.azw,.mobi,.html"
+            onChange={onFileChange}
+          />
+        </div>
+      </Card>
+
+      <Card title={t.intakePasteTitle}>
+        <textarea
+          aria-label={t.intakePasteTitle}
+          value={pasteText}
+          onChange={(e) => setPasteText(e.target.value)}
+          placeholder={t.intakePastePlaceholder}
+          rows={4}
+          style={{
+            width: '100%',
+            padding: '0.75rem',
+            borderRadius: 'var(--kb-radius)',
+            border: '1px solid var(--kb-border)',
+            background: 'var(--kb-paper)',
+            color: 'var(--kb-ink)',
+            fontFamily: 'var(--kb-font-serif)',
+            boxSizing: 'border-box',
+          }}
+        />
+        <div style={{ marginTop: 'var(--kb-space-2)' }}>
+          <Button
+            onClick={() => void submitIntake({ mode: 'paste', title: t.intakePasteTitle, text: pasteText })}
+            disabled={pasteText.trim().length === 0}
+          >
+            {t.intakePasteAction}
+          </Button>
+        </div>
+      </Card>
+
+      <Card title={t.intakeUrlTitle}>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <input
+            type="url"
+            aria-label={t.intakeUrlTitle}
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            placeholder={t.intakeUrlPlaceholder}
+            style={{
+              flex: 1,
+              minWidth: '180px',
+              minHeight: '44px',
+              padding: '0.5rem 0.75rem',
+              borderRadius: 'var(--kb-radius)',
+              border: '1px solid var(--kb-border)',
+              background: 'var(--kb-paper)',
+              color: 'var(--kb-ink)',
+            }}
+          />
+          <Button
+            onClick={() => void submitIntake({ mode: 'url', url: urlInput })}
+            disabled={urlInput.trim().length === 0}
+          >
+            {t.intakeUrlAction}
+          </Button>
+        </div>
+      </Card>
+
+      <Card title={t.intakeCameraTitle}>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <Button variant="secondary" onClick={() => showToast(t.intakeCameraPending)}>
+            {t.intakeCameraAction}
+          </Button>
+          <Button variant="secondary" onClick={() => showToast(t.intakeCameraPending)}>
+            {t.intakeLiveScanAction}
+          </Button>
+        </div>
+        <p style={{ margin: '0.5rem 0 0', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+          {t.intakeCameraPending}
+        </p>
+      </Card>
+
+      <Card title={t.intakeKindleTitle}>
+        <p style={{ margin: '0 0 0.5rem', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+          {t.intakeKindleHint}
+        </p>
+        <textarea
+          aria-label={t.intakeKindleTitle}
+          value={kindleText}
+          onChange={(e) => setKindleText(e.target.value)}
+          placeholder="My Clippings.txt"
+          rows={3}
+          style={{
+            width: '100%',
+            padding: '0.75rem',
+            borderRadius: 'var(--kb-radius)',
+            border: '1px solid var(--kb-border)',
+            background: 'var(--kb-paper)',
+            color: 'var(--kb-ink)',
+            boxSizing: 'border-box',
+          }}
+        />
+        <div style={{ marginTop: 'var(--kb-space-2)' }}>
+          <Button
+            variant="secondary"
+            onClick={() => void submitIntake({ mode: 'kindle', text: kindleText })}
+            disabled={kindleText.trim().length === 0}
+          >
+            {t.intakeKindleAction}
+          </Button>
+        </div>
+      </Card>
+
+      <Card title={t.intakeAudioTitle}>
+        <p style={{ margin: 0, fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+          {t.intakeAudioFlagged}
+        </p>
+      </Card>
+
+      <Card title={t.shelfTitle}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kb-space-2)' }}>
+          {CURATED_SHELF.map((book) => (
+            <div
+              key={book.id}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.5rem',
+                padding: '0.5rem 0',
+                borderBottom: '1px solid var(--kb-border)',
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 600, fontSize: 'var(--kb-text-sm)' }}>{book.title}</div>
+                <div style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>{book.author}</div>
+              </div>
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  void submitIntake({
+                    mode: 'curated',
+                    explicitId: book.id,
+                    title: book.title,
+                    author: book.author,
+                    text: book.text,
+                  })
+                }
+              >
+                {t.shelfOpen}
+              </Button>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Toast message={toast} />
+    </div>
   );
 }
