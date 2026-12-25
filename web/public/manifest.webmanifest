@@ -1,0 +1,10 @@
+{
+  "name": "Kitaab Band",
+  "short_name": "Kitaab Band",
+  "description": "Read a little, close the book, tell it back.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF7EF",
+  "theme_color": "#1E1A16",
+  "icons": []
+}
