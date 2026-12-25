@@ -43,3 +43,7 @@ CREATE TABLE IF NOT EXISTS activity_log (
   activity_date DATE NOT NULL,
   PRIMARY KEY (device_id, activity_date)
 );
+
+-- Canonical Pod 1 contract tables live in packages/contracts/schema.sql:
+-- books, lines, marks, fsrs_state, claims, sessions.
+-- Keep server migrations aligned with packages/contracts/schema.sql.
