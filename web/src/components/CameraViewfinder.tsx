@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import { Button, Card, HonestState, Toast } from './kit/index.tsx';
+import { Card, HonestState, Toast } from './kit/index.tsx';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
 
@@ -13,7 +13,8 @@ interface CaptureResult {
 }
 
 /**
- * F7 / F8 Camera Viewfinder UI — honest capture states using Arjun's design system.
+ * F7 Camera OCR UI — uploads a book page photograph to Sarvam Document AI (Vision)
+ * and segments the extracted text into lossless lines.
  */
 export function CameraViewfinder() {
   const [status, setStatus] = useState<'idle' | 'capturing' | 'ready' | 'error'>('idle');
@@ -24,30 +25,6 @@ export function CameraViewfinder() {
   function showToast(msg: string) {
     setToast(msg);
     window.setTimeout(() => setToast(null), 2600);
-  }
-
-  async function captureFixture(fixtureId: 'clean-page' | 'skewed-page') {
-    setStatus('capturing');
-    setError(null);
-    try {
-      const res = await fetch(`${API_BASE}/api/capture/photo`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fixtureId }),
-      });
-      const data = (await res.json()) as CaptureResult & { error?: string };
-      if (!res.ok) {
-        setStatus('error');
-        setError(data.error ?? 'OCR capture failed');
-        return;
-      }
-      setResult(data);
-      setStatus('ready');
-      showToast(`${data.quality.toUpperCase()} · ${data.lineCount} lines`);
-    } catch (err) {
-      setStatus('error');
-      setError(err instanceof Error ? err.message : 'Capture endpoint unreachable.');
-    }
   }
 
   async function onPhotoUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -80,6 +57,7 @@ export function CameraViewfinder() {
       }
       setResult(data);
       setStatus('ready');
+      showToast(`${data.lineCount} lines extracted`);
     } catch (err) {
       setStatus('error');
       setError(err instanceof Error ? err.message : 'Capture endpoint unreachable.');
@@ -89,16 +67,8 @@ export function CameraViewfinder() {
   return (
     <Card title="Camera OCR & Viewfinder (F7)">
       <p style={{ marginTop: 0, fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
-        Uses Sarvam Document AI (Vision) when configured on the server. Test cleanly with page fixtures below:
+        Take or choose a photo of a book page to extract text with Sarvam Document AI (Vision).
       </p>
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-        <Button variant="secondary" onClick={() => void captureFixture('clean-page')}>
-          Clean page fixture
-        </Button>
-        <Button variant="secondary" onClick={() => void captureFixture('skewed-page')}>
-          Skewed page fixture
-        </Button>
-      </div>
       <input
         id="kb-camera-photo-input"
         name="cameraPhoto"
@@ -110,7 +80,9 @@ export function CameraViewfinder() {
       />
 
       <div style={{ marginTop: '0.75rem' }}>
-        {status === 'capturing' && <HonestState status="loading" message="Segmenting captured page..." />}
+        {status === 'capturing' && (
+          <HonestState status="loading" message="Reading page with Sarvam Document AI..." />
+        )}
         {status === 'error' && error && <HonestState status="error" message={error} />}
         {status === 'ready' && result && (
           <div style={{ fontSize: 'var(--kb-text-sm)' }}>

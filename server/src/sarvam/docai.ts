@@ -10,27 +10,72 @@ export interface DocAiOptions {
   maxPollAttempts?: number;
 }
 
-function extractTextFromResults(data: unknown): string {
+export function extractTextFromResults(data: unknown): string {
   if (!data || typeof data !== 'object') return '';
   const obj = data as Record<string, unknown>;
-  if (typeof obj.markdown === 'string' && obj.markdown.trim()) return obj.markdown.trim();
-  if (typeof obj.text === 'string' && obj.text.trim()) return obj.text.trim();
+  if (typeof obj.markdown === 'string' && obj.markdown.trim()) {
+    const md = obj.markdown.trim();
+    return md === '<no_text>' ? '' : md;
+  }
+  if (typeof obj.text === 'string' && obj.text.trim()) {
+    const txt = obj.text.trim();
+    return txt === '<no_text>' ? '' : txt;
+  }
+
+  // Official Sarvam Document AI schema: documents[].pages[].blocks[]
+  if (Array.isArray(obj.documents)) {
+    const docTexts: string[] = [];
+    for (const doc of obj.documents) {
+      if (!doc || typeof doc !== 'object') continue;
+      const d = doc as Record<string, unknown>;
+      const text = extractTextFromResults(d);
+      if (text) docTexts.push(text);
+    }
+    return docTexts.join('\n\n').trim();
+  }
+
+  if (Array.isArray(obj.pages)) {
+    const sortedPages = [...obj.pages].sort((a, b) => {
+      const pa = typeof (a as Record<string, unknown>)?.page_num === 'number'
+        ? ((a as Record<string, unknown>).page_num as number)
+        : 0;
+      const pb = typeof (b as Record<string, unknown>)?.page_num === 'number'
+        ? ((b as Record<string, unknown>).page_num as number)
+        : 0;
+      return pa - pb;
+    });
+    const pageTexts: string[] = [];
+    for (const page of sortedPages) {
+      const text = extractTextFromResults(page);
+      if (text) pageTexts.push(text);
+    }
+    return pageTexts.join('\n\n').trim();
+  }
 
   const blocks =
     (Array.isArray(obj.blocks) ? obj.blocks : null) ??
-    (Array.isArray(obj.results) ? obj.results : null) ??
-    (Array.isArray(obj.pages) ? obj.pages : null);
+    (Array.isArray(obj.results) ? obj.results : null);
 
   if (!blocks) return '';
+  const sortedBlocks = [...blocks].sort((a, b) => {
+    const oa = typeof (a as Record<string, unknown>)?.reading_order === 'number'
+      ? ((a as Record<string, unknown>).reading_order as number)
+      : 0;
+    const ob = typeof (b as Record<string, unknown>)?.reading_order === 'number'
+      ? ((b as Record<string, unknown>).reading_order as number)
+      : 0;
+    return oa - ob;
+  });
+
   const parts: string[] = [];
-  for (const item of blocks) {
+  for (const item of sortedBlocks) {
     if (!item || typeof item !== 'object') continue;
     const rec = item as Record<string, unknown>;
-    if (typeof rec.text === 'string' && rec.text.trim()) {
+    if (typeof rec.text === 'string' && rec.text.trim() && rec.text.trim() !== '<no_text>') {
       parts.push(rec.text.trim());
-    } else if (typeof rec.markdown === 'string' && rec.markdown.trim()) {
+    } else if (typeof rec.markdown === 'string' && rec.markdown.trim() && rec.markdown.trim() !== '<no_text>') {
       parts.push(rec.markdown.trim());
-    } else if (Array.isArray(rec.blocks)) {
+    } else {
       const nested = extractTextFromResults(rec);
       if (nested) parts.push(nested);
     }

@@ -10,7 +10,34 @@ import {
 } from '../server/src/core/camera.ts';
 import { lineStore } from '../server/src/core/lineStore.ts';
 import { handleCapturePhoto, handleLiveCapture } from '../server/src/routes/camera.ts';
-import { SARVAM_DOC_AI_PARSE_URL, parseDocumentImage } from '../server/src/sarvam/docai.ts';
+import {
+  SARVAM_DOC_AI_PARSE_URL,
+  extractTextFromResults,
+  parseDocumentImage,
+} from '../server/src/sarvam/docai.ts';
+
+test('F7: extractTextFromResults handles official Sarvam documents[].pages[].blocks[] schema', () => {
+  const payload = {
+    job_id: 'job-123',
+    status: 'completed',
+    documents: [
+      {
+        filename: 'page.jpg',
+        pages: [
+          {
+            page_num: 1,
+            blocks: [
+              { reading_order: 2, text: 'Second paragraph.' },
+              { reading_order: 0, text: '<no_text>' },
+              { reading_order: 1, text: 'First paragraph.' },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  assert.equal(extractTextFromResults(payload), 'First paragraph.\nSecond paragraph.');
+});
 
 test('F7: clean and skewed page fixtures segment cleanly and flag skew honestly', async () => {
   lineStore.clear();
