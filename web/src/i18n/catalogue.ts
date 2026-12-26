@@ -8,14 +8,14 @@ export interface VoiceProfile {
 }
 
 export const VOICE_PROFILES: Record<UiLang, VoiceProfile> = {
-  en: { lang: 'en', label: 'English', bulbulVoiceId: 'bulbul-v4-en-ananya', scriptCode: 'en-IN' },
-  hi: { lang: 'hi', label: 'हिन्दी', bulbulVoiceId: 'bulbul-v4-hi-meera', scriptCode: 'hi-IN' },
-  kn: { lang: 'kn', label: 'ಕನ್ನಡ', bulbulVoiceId: 'bulbul-v4-kn-kavya', scriptCode: 'kn-IN' },
-  ta: { lang: 'ta', label: 'தமிழ்', bulbulVoiceId: 'bulbul-v4-ta-nithya', scriptCode: 'ta-IN' },
-  te: { lang: 'te', label: 'తెలుగు', bulbulVoiceId: 'bulbul-v4-te-sravya', scriptCode: 'te-IN' },
-  bn: { lang: 'bn', label: 'বাংলা', bulbulVoiceId: 'bulbul-v4-bn-anita', scriptCode: 'bn-IN' },
-  mr: { lang: 'mr', label: 'मराठी', bulbulVoiceId: 'bulbul-v4-mr-priya', scriptCode: 'mr-IN' },
-  hinglish: { lang: 'hinglish', label: 'Hinglish', bulbulVoiceId: 'bulbul-v4-hi-rohan', scriptCode: 'hi-Latn' },
+  en: { lang: 'en', label: 'English', bulbulVoiceId: 'shubh_en_narration', scriptCode: 'en-IN' },
+  hi: { lang: 'hi', label: 'हिन्दी', bulbulVoiceId: 'roopa_hi_narration', scriptCode: 'hi-IN' },
+  kn: { lang: 'kn', label: 'ಕನ್ನಡ', bulbulVoiceId: 'chaitra_kn_narration', scriptCode: 'kn-IN' },
+  ta: { lang: 'ta', label: 'தமிழ்', bulbulVoiceId: 'gokul_ta_narration', scriptCode: 'ta-IN' },
+  te: { lang: 'te', label: 'తెలుగు', bulbulVoiceId: 'kavitha_te_narration', scriptCode: 'te-IN' },
+  bn: { lang: 'bn', label: 'বাংলা', bulbulVoiceId: 'roopa_bn_conversational', scriptCode: 'bn-IN' },
+  mr: { lang: 'mr', label: 'मराठी', bulbulVoiceId: 'mrunal_mr_narration', scriptCode: 'mr-IN' },
+  hinglish: { lang: 'hinglish', label: 'Hinglish', bulbulVoiceId: 'shubh_enhi_companion', scriptCode: 'hi-Latn' },
 };
 
 export interface StringCatalogue {

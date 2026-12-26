@@ -21,7 +21,7 @@ test('8-language UI catalogue has 100% key parity and non-empty strings', () => 
       assert.ok(value.trim().length > 0, `${lang}.${key} must not be empty`);
     }
     const voice = VOICE_PROFILES[lang];
-    assert.ok(voice.bulbulVoiceId.startsWith('bulbul-v4-'), `${lang} must map to Bulbul v4 voice`);
+    assert.ok(voice.bulbulVoiceId.length > 0, `${lang} must map to a Bulbul v4 speaker ID`);
   }
 });
 

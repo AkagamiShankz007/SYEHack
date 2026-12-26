@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BookLine } from '../../../packages/contracts/index.ts';
 import { FIXTURE_BOOK_ID, FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
 import { Button, Card, HonestState, Toast } from '../components/kit/index.tsx';
@@ -21,7 +21,8 @@ interface BookMeta {
 
 /**
  * F9 Reader View — reads the active ingested/captured book (or any book from
- * /api/intake/books), falling back cleanly to FIXTURE_LINES if none loaded.
+ * /api/intake/books) with live Bulbul v4 audio playback via POST /api/audio and
+ * honest fallback to local line highlighting when TTS is unavailable.
  */
 export function Read() {
   const initialActive = getActiveBook();
@@ -32,7 +33,10 @@ export function Read() {
   const [lang, setLang] = useState<UiLang>('en');
   const [activeIndex, setActiveIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [audioStatus, setAudioStatus] = useState<'idle' | 'loading' | 'live' | 'fallback'>('idle');
+  const [audioNote, setAudioNote] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const chapters = useMemo(() => [...new Set(lines.map((l) => l.chapter))], [lines]);
   const activeLine = lines[activeIndex];
@@ -43,7 +47,13 @@ export function Read() {
     window.setTimeout(() => setToast(null), 2000);
   }
 
-  // Fetch all ingested books from the server so the user can pick any uploaded PDF/photo/paste.
+  function stopAudio() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+  }
+
   useEffect(() => {
     let active = true;
     fetch(`${API_BASE}/api/intake/books`)
@@ -62,12 +72,13 @@ export function Read() {
   }, []);
 
   async function selectBook(nextBookId: string) {
+    stopAudio();
+    setPlaying(false);
     if (nextBookId === FIXTURE_BOOK_ID && !books.some((b) => b.bookId === FIXTURE_BOOK_ID)) {
       setBookId(FIXTURE_BOOK_ID);
       setBookTitle('Fixture Book');
       setLines(FIXTURE_LINES);
       setActiveIndex(0);
-      setPlaying(false);
       return;
     }
     try {
@@ -83,7 +94,6 @@ export function Read() {
         setLines(data.lines);
         setActiveBook({ bookId: data.bookId, title: data.title, lines: data.lines });
         setActiveIndex(0);
-        setPlaying(false);
         showToast(`Loaded: ${data.title} (${data.lines.length} lines)`);
       }
     } catch {
@@ -92,10 +102,22 @@ export function Read() {
   }
 
   useEffect(() => {
-    if (!playing) return;
-    const words = activeLine?.text.split(/\s+/).filter(Boolean).length ?? 6;
-    const durationMs = Math.max(1200, words * 320);
-    const timer = window.setTimeout(() => {
+    if (!playing) {
+      stopAudio();
+      return;
+    }
+    const text = activeLine?.text?.trim() ?? '';
+    if (!text) {
+      if (activeIndex < lines.length - 1) setActiveIndex((i) => i + 1);
+      else setPlaying(false);
+      return;
+    }
+
+    let cancelled = false;
+    let fallbackTimer: number | null = null;
+
+    function advance() {
+      if (cancelled) return;
       setActiveIndex((prev) => {
         if (prev >= lines.length - 1) {
           setPlaying(false);
@@ -103,9 +125,52 @@ export function Read() {
         }
         return prev + 1;
       });
-    }, durationMs);
-    return () => window.clearTimeout(timer);
-  }, [playing, activeIndex, activeLine, lines.length]);
+    }
+
+    function runFallback(reason: string) {
+      if (cancelled) return;
+      setAudioStatus('fallback');
+      setAudioNote(reason);
+      const words = text.split(/\s+/).filter(Boolean).length;
+      const durationMs = Math.max(1200, words * 320);
+      fallbackTimer = window.setTimeout(advance, durationMs);
+    }
+
+    setAudioStatus('loading');
+    fetch(`${API_BASE}/api/audio`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text,
+        lang,
+        speaker: voice.bulbulVoiceId,
+      }),
+    })
+      .then(async (res) => {
+        const data = (await res.json()) as { audioBase64?: string; mimeType?: string; error?: string };
+        if (!res.ok || !data.audioBase64) {
+          runFallback(data.error ?? 'Bulbul v4 audio unavailable; using local highlight timer.');
+          return;
+        }
+        if (cancelled) return;
+        setAudioStatus('live');
+        setAudioNote(null);
+        const audio = new Audio(`data:${data.mimeType ?? 'audio/wav'};base64,${data.audioBase64}`);
+        audioRef.current = audio;
+        audio.onended = advance;
+        audio.onerror = () => runFallback('Could not decode Bulbul v4 audio; using local highlight timer.');
+        await audio.play().catch(() => runFallback('Browser blocked autoplay; click Play again.'));
+      })
+      .catch(() => {
+        runFallback('Audio server unreachable; using local highlight timer.');
+      });
+
+    return () => {
+      cancelled = true;
+      stopAudio();
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+    };
+  }, [playing, activeIndex, activeLine, lines.length, lang, voice.bulbulVoiceId]);
 
   function jumpToChapter(chapter: string) {
     const idx = lines.findIndex((l) => l.chapter === chapter);
@@ -203,6 +268,7 @@ export function Read() {
         </div>
         <p style={{ margin: '0.5rem 0 0', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
           Voice: <code>{voice.bulbulVoiceId}</code> · Line {activeIndex + 1} / {lines.length}
+          {audioStatus === 'live' ? ' · Live Bulbul v4 audio' : ''}
         </p>
       </Card>
 
@@ -222,10 +288,12 @@ export function Read() {
         </Card>
       ) : null}
 
-      <HonestState
-        status="empty"
-        message="Local word-timing highlight mode active. Configure SARVAM_API_KEY on the server for live Bulbul v4 audio."
-      />
+      {audioStatus === 'loading' && (
+        <HonestState status="loading" message="Synthesizing line with Bulbul v4..." />
+      )}
+      {audioStatus === 'fallback' && audioNote && (
+        <HonestState status="error" message={audioNote} />
+      )}
 
       <Card>
         <div

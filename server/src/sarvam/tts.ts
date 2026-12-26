@@ -12,14 +12,14 @@ const LANG_CODE_MAP: Record<string, string> = {
 };
 
 export const BULBUL_DEFAULT_SPEAKERS: Record<string, string> = {
-  en: 'ananya',
-  hi: 'meera',
-  kn: 'kavya',
-  ta: 'nithya',
-  te: 'sravya',
-  bn: 'anita',
-  mr: 'priya',
-  hinglish: 'rohan',
+  en: 'shubh_en_narration',
+  hi: 'roopa_hi_narration',
+  kn: 'chaitra_kn_narration',
+  ta: 'gokul_ta_narration',
+  te: 'kavitha_te_narration',
+  bn: 'roopa_bn_conversational',
+  mr: 'mrunal_mr_narration',
+  hinglish: 'shubh_enhi_companion',
 };
 
 export interface SynthesizeOptions {
