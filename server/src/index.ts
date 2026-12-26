@@ -8,6 +8,7 @@ import { handleGenerate } from './routes/generate.ts';
 import { handleAudio } from './routes/audio.ts';
 import { handleProgress } from './routes/progress.ts';
 import { handleClaimHabit, handleGetHabit } from './routes/habit.ts';
+import { handleMark } from './routes/mark.ts';
 import { attachRecallWebSocket } from './ws/recall.ts';
 
 export function createAppServer(): http.Server {
@@ -27,6 +28,7 @@ export function createAppServer(): http.Server {
 
     if (url.startsWith('/api/habit/claim') && method === 'POST') return handleClaimHabit(req, res);
     if (url.startsWith('/api/habit') && method === 'GET') return handleGetHabit(req, res);
+    if (url.startsWith('/api/mark') && method === 'POST') return handleMark(req, res);
     if (url.startsWith('/api/intake')) return handleIntake(req, res);
     if (url === '/api/session' && method === 'POST') return handleCreateSession(req, res);
     if (url.startsWith('/api/session/') && method === 'GET') {
