@@ -1,5 +1,7 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
+import { parseKindleClippings } from './kindle.ts';
+export { parseKindleClippings } from './kindle.ts';
 import type { BookLang, StoredBook } from './lineStore.ts';
 import { lineStore, reconstructText } from './lineStore.ts';
 import { metrics } from './metrics.ts';
@@ -304,59 +306,7 @@ export function parseDocxBuffer(buffer: Buffer): string {
   return text;
 }
 
-/**
- * Tolerant Kindle My Clippings.txt parser:
- * - splits on `==========` separators
- * - ignores BOM, metadata lines (`- Your Highlight ...`) and blank padding
- * - deduplicates exact repeated highlights across sessions
- */
-export function parseKindleClippings(raw: string): {
-  title: string;
-  text: string;
-  clipCount: number;
-} {
-  const cleaned = raw.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
-  const blocks = cleaned.split(/^={5,}\s*$/m).map((b) => b.trim()).filter(Boolean);
-  if (blocks.length === 0) {
-    throw new IntakeError(
-      'CORRUPT_KINDLE',
-      'Could not find any Kindle clipping entries (expected ========== separators).',
-      422,
-    );
-  }
-
-  const seen = new Set<string>();
-  const clips: string[] = [];
-  let detectedTitle = 'Kindle Clippings';
-
-  for (const block of blocks) {
-    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
-    if (lines.length < 3) continue;
-    if (detectedTitle === 'Kindle Clippings') {
-      detectedTitle = lines[0];
-    }
-    const body = lines.slice(2).join(' ').trim();
-    if (!body) continue;
-    const key = createHash('sha256').update(body).digest('hex');
-    if (seen.has(key)) continue;
-    seen.add(key);
-    clips.push(body);
-  }
-
-  if (clips.length === 0) {
-    throw new IntakeError(
-      'EMPTY_CONTENT',
-      'Kindle clippings file contained no non-empty highlight passages.',
-      422,
-    );
-  }
-
-  return {
-    title: detectedTitle,
-    text: clips.join('\n'),
-    clipCount: clips.length,
-  };
-}
+/** Kindle parser is implemented in ./kindle.ts (re-exported above for backward compatibility). */
 
 function validateNonEmptyText(text: string): string {
   const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
