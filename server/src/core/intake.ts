@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
 import { parseKindleClippings } from './kindle.ts';
 export { parseKindleClippings } from './kindle.ts';
+import { parseDocumentImage } from '../sarvam/docai.ts';
 import type { BookLang, StoredBook } from './lineStore.ts';
 import { lineStore, reconstructText } from './lineStore.ts';
 import { metrics } from './metrics.ts';
@@ -454,15 +455,30 @@ export async function ingestDocument(req: IntakeRequest): Promise<IntakeResult> 
           throw new IntakeError('MISSING_FILE_DATA', 'DOCX upload requires contentBase64.', 400);
         }
         rawText = validateNonEmptyText(parseDocxBuffer(Buffer.from(req.contentBase64, 'base64')));
+      } else if (format === 'pdf') {
+        if (!process.env.SARVAM_API_KEY) {
+          throw new IntakeError(
+            'SARVAM_KEY_MISSING',
+            'PDF intake requires Sarvam Document AI (SARVAM_API_KEY not configured on server).',
+            501,
+          );
+        }
+        if (!req.contentBase64) {
+          throw new IntakeError('MISSING_FILE_DATA', 'PDF upload requires contentBase64.', 400);
+        }
+        rawText = validateNonEmptyText(
+          await parseDocumentImage(
+            Buffer.from(req.contentBase64, 'base64'),
+            req.filename ?? 'document.pdf',
+            'application/pdf',
+          ),
+        );
       } else {
-        // Binary formats (PDF, DOC, AZW3, AZW, MOBI) require Document AI / external converter.
+        // Other binary formats (DOC, AZW3, AZW, MOBI) require external conversion.
         // Fail loudly and honestly instead of storing garbage bytes as a half-book.
-        const needsKey = format === 'pdf' && !process.env.SARVAM_API_KEY;
         throw new IntakeError(
-          needsKey ? 'SARVAM_KEY_MISSING' : 'PARSER_UNAVAILABLE',
-          needsKey
-            ? 'PDF intake requires Sarvam Document AI (SARVAM_API_KEY not configured on server).'
-            : `Binary format .${format.toUpperCase()} needs server-side Document AI/conversion; no text was stored.`,
+          'PARSER_UNAVAILABLE',
+          `Binary format .${format.toUpperCase()} needs server-side Document AI/conversion; no text was stored.`,
           501,
         );
       }

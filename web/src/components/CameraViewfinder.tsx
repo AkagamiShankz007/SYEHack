@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent } from 'react';
 import { Button, Card, HonestState, Toast } from './kit/index.tsx';
 
-const API_BASE = 'http://localhost:3001';
+const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
 
 interface CaptureResult {
   bookId: string;
@@ -44,9 +44,9 @@ export function CameraViewfinder() {
       setResult(data);
       setStatus('ready');
       showToast(`${data.quality.toUpperCase()} · ${data.lineCount} lines`);
-    } catch {
+    } catch (err) {
       setStatus('error');
-      setError('Capture endpoint unreachable.');
+      setError(err instanceof Error ? err.message : 'Capture endpoint unreachable.');
     }
   }
 
@@ -80,9 +80,9 @@ export function CameraViewfinder() {
       }
       setResult(data);
       setStatus('ready');
-    } catch {
+    } catch (err) {
       setStatus('error');
-      setError('Capture endpoint unreachable.');
+      setError(err instanceof Error ? err.message : 'Capture endpoint unreachable.');
     }
   }
 
