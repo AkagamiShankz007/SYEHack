@@ -56,6 +56,28 @@ export async function handleIngest(req: IncomingMessage, res: ServerResponse): P
     return;
   }
 
+  const bookMatch = url.pathname.match(/^\/api\/intake\/books\/([^/]+)$/);
+  if (method === 'GET' && bookMatch) {
+    const bookId = decodeURIComponent(bookMatch[1]);
+    const book = lineStore.get(bookId);
+    if (!book) {
+      sendJson(res, 404, { error: `Book not found: ${bookId}` });
+      return;
+    }
+    sendJson(res, 200, {
+      bookId: book.bookId,
+      title: book.title,
+      author: book.author,
+      source: book.source,
+      format: book.format,
+      lang: book.lang,
+      contentHash: book.contentHash,
+      lineCount: book.lines.length,
+      lines: book.lines,
+    });
+    return;
+  }
+
   const statusMatch = url.pathname.match(/^\/api\/intake\/([^/]+)\/status$/);
   if (method === 'GET' && statusMatch) {
     const jobId = decodeURIComponent(statusMatch[1]);

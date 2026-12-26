@@ -3,6 +3,8 @@ import type { HabitState } from '../../../packages/contracts/index.ts';
 import { FIXTURE_BOOK_ID, FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
 import { Button, Card, HonestState, StreakFlame, Toast } from '../components/kit/index.tsx';
 import { CameraViewfinder } from '../components/CameraViewfinder.tsx';
+import { setActiveBook } from '../lib/activeBook.ts';
+import type { BookLine } from '../../../packages/contracts/index.ts';
 import {
   SUPPORTED_UI_LANGS,
   VOICE_PROFILES,
@@ -80,13 +82,24 @@ export function Home() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...payload, lang: lang === 'hinglish' ? 'en' : lang }),
       });
-      const data = (await res.json()) as Partial<IngestSummary> & { error?: string };
+      const data = (await res.json()) as Partial<IngestSummary> & {
+        error?: string;
+        lines?: BookLine[];
+      };
       if (!res.ok) {
         setStatus('error');
         setErrorMsg(data.error ?? t.statusError);
         return;
       }
       setLastIngest(data as IngestSummary);
+      if (data.bookId && data.title && Array.isArray(data.lines) && data.lines.length > 0) {
+        setActiveBook({
+          bookId: data.bookId,
+          title: data.title,
+          lines: data.lines,
+          contentHash: data.contentHash,
+        });
+      }
       setStatus('ready');
       showToast(`${t.statusReady}: ${data.lineCount ?? 0} ${t.linesLabel}`);
     } catch {

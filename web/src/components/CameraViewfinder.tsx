@@ -1,5 +1,7 @@
 import { useState, type ChangeEvent } from 'react';
 import { Card, HonestState, Toast } from './kit/index.tsx';
+import { setActiveBook } from '../lib/activeBook.ts';
+import type { BookLine } from '../../../packages/contracts/index.ts';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
 
@@ -10,6 +12,7 @@ interface CaptureResult {
   quality: 'clean' | 'skewed' | 'low-text';
   warnings: string[];
   lineCount: number;
+  lines?: BookLine[];
 }
 
 /**
@@ -56,8 +59,15 @@ export function CameraViewfinder() {
         return;
       }
       setResult(data);
+      if (data.bookId && data.title && Array.isArray(data.lines) && data.lines.length > 0) {
+        setActiveBook({
+          bookId: data.bookId,
+          title: data.title,
+          lines: data.lines,
+        });
+      }
       setStatus('ready');
-      showToast(`${data.lineCount} lines extracted`);
+      showToast(`${data.lineCount} lines extracted — open Reader tab`);
     } catch (err) {
       setStatus('error');
       setError(err instanceof Error ? err.message : 'Capture endpoint unreachable.');
