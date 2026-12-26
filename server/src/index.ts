@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { handleIngest } from './routes/ingest.ts';
 import { handleIngest as handleIntake } from './routes/intake.ts';
+import { handleCapturePhoto, handleLiveCapture } from './routes/camera.ts';
 import { handleCreateSession, handleGetMetrics, handleGetSession } from './routes/session.ts';
 import { handleGenerate } from './routes/generate.ts';
 import { handleAudio } from './routes/audio.ts';
@@ -35,6 +36,8 @@ export function createAppServer(): http.Server {
     if (url.startsWith('/api/overrules') && method === 'GET') return handleGetOverrules(req, res);
     if (url.startsWith('/api/overrules') && method === 'POST') return handlePostOverrule(req, res);
     if (url.startsWith('/api/intake')) return handleIntake(req, res);
+    if (url.startsWith('/api/capture/photo')) return handleCapturePhoto(req, res);
+    if (url.startsWith('/api/capture/live')) return handleLiveCapture(req, res);
     if (url === '/api/session' && method === 'POST') return handleCreateSession(req, res);
     if (url.startsWith('/api/session/') && method === 'GET') {
       const id = new URL(url, 'http://localhost').pathname.split('/')[3] ?? '';
