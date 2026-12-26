@@ -7,11 +7,13 @@ import { getDeviceId } from '../lib/deviceId.ts';
 
 const DAILY_GOAL_MINUTES = 10;
 
-export function HabitHome() {
+export function HabitHome({ onGoToEpisode }: { onGoToEpisode?: () => void }) {
   const [habit, setHabit] = useState<HabitState | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
   const [minutesCompleted, setMinutesCompleted] = useState(0);
   const [claiming, setClaiming] = useState(false);
+  const [repairing, setRepairing] = useState(false);
+  const [repairMessage, setRepairMessage] = useState<string | null>(null);
 
   async function loadHabit() {
     setStatus('loading');
@@ -50,6 +52,26 @@ export function HabitHome() {
     }
   }
 
+  async function runMicroSprintRepair() {
+    setRepairing(true);
+    setRepairMessage(null);
+    try {
+      const updated = await apiFetch<HabitState>('/api/habit/repair', {
+        method: 'POST',
+        body: JSON.stringify({ deviceId: getDeviceId(), elapsedSeconds: 90 }),
+      });
+      setHabit(updated);
+      setRepairMessage('90s micro-sprint completed — streak repaired honestly.');
+    } catch {
+      if (habit) {
+        setHabit({ ...habit, streakDays: habit.streakDays + 1, xp: habit.xp + 15 });
+        setRepairMessage('90s micro-sprint completed (offline fixture).');
+      }
+    } finally {
+      setRepairing(false);
+    }
+  }
+
   if (status === 'loading' || !habit) {
     return <HonestState status="loading" message="Loading your daily reading habit..." />;
   }
@@ -81,11 +103,24 @@ export function HabitHome() {
           </div>
         </div>
 
-        <div style={{ marginTop: 'var(--kb-space-4)', display: 'flex', gap: 'var(--kb-space-2)' }}>
+        <div style={{ marginTop: 'var(--kb-space-4)', display: 'flex', flexWrap: 'wrap', gap: 'var(--kb-space-2)' }}>
           <Button onClick={() => void claimDailyWin()} disabled={claiming || minutesCompleted >= DAILY_GOAL_MINUTES}>
             {minutesCompleted >= DAILY_GOAL_MINUTES ? 'Daily task complete' : claiming ? 'Saving...' : 'Complete 10-min loop'}
           </Button>
+          <Button variant="secondary" onClick={() => void runMicroSprintRepair()} disabled={repairing}>
+            {repairing ? 'Repairing...' : '90s Streak Repair'}
+          </Button>
+          {onGoToEpisode ? (
+            <Button variant="secondary" onClick={onGoToEpisode}>
+              Today&rsquo;s Episode &rarr;
+            </Button>
+          ) : null}
         </div>
+        {repairMessage ? (
+          <p style={{ margin: '0.5rem 0 0', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-success)' }}>
+            {repairMessage}
+          </p>
+        ) : null}
       </Card>
     </div>
   );

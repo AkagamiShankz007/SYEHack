@@ -8,7 +8,8 @@ import { handleCreateSession, handleGetMetrics, handleGetSession } from './route
 import { handleGenerate } from './routes/generate.ts';
 import { handleAudio } from './routes/audio.ts';
 import { handleProgress } from './routes/progress.ts';
-import { handleClaimHabit, handleGetHabit } from './routes/habit.ts';
+import { handleClaimHabit, handleGetHabit, handleRepairHabit } from './routes/habit.ts';
+import { handleGetBookProgress, handleGetEpisodes, handleGetMomentum } from './routes/episodes.ts';
 import { handleMark } from './routes/mark.ts';
 import { handleHint } from './routes/hint.ts';
 import { handleGetOverrules, handlePostOverrule } from './routes/overrule.ts';
@@ -29,8 +30,12 @@ export function createAppServer(): http.Server {
       return;
     }
 
+    if (url.startsWith('/api/habit/repair') && method === 'POST') return handleRepairHabit(req, res);
     if (url.startsWith('/api/habit/claim') && method === 'POST') return handleClaimHabit(req, res);
     if (url.startsWith('/api/habit') && method === 'GET') return handleGetHabit(req, res);
+    if (url.startsWith('/api/episodes/') && method === 'GET') return handleGetEpisodes(req, res);
+    if (url.startsWith('/api/progress/') && method === 'GET') return handleGetBookProgress(req, res);
+    if (url.startsWith('/api/momentum') && method === 'GET') return handleGetMomentum(req, res);
     if (url.startsWith('/api/mark') && method === 'POST') return handleMark(req, res);
     if (url.startsWith('/api/hint') && method === 'POST') return handleHint(req, res);
     if (url.startsWith('/api/overrules') && method === 'GET') return handleGetOverrules(req, res);

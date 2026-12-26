@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FIXTURE_BOOK_ID, FIXTURE_LINES } from '../../packages/fixtures/index.ts';
 import { Button, Card } from './components/kit/index.tsx';
+import { Episodes } from './pages/Episodes.tsx';
 import { HabitHome } from './pages/HabitHome.tsx';
 import { Home } from './pages/Home.tsx';
 import { ProofWall } from './pages/ProofWall.tsx';
@@ -67,9 +68,9 @@ export function App() {
         {route === 'home' && <Home />}
         {route === 'read' && <Read />}
         {route === 'recall' && <Recall />}
-        {route === 'habit' && <HabitHome />}
+        {route === 'habit' && <HabitHome onGoToEpisode={() => setRoute('episodes')} />}
         {route === 'proof' && <ProofWall />}
-        {route === 'episodes' && <Card title="Episodes (Dec 26)">Book-as-series episode strip and cliffhanger resume.</Card>}
+        {route === 'episodes' && <Episodes onGoToReturn={() => setRoute('recall')} />}
         {route === 'progress' && <Review />}
         {route === 'share' && <Card title="Share & Compare (Dec 27 / Dec 29)">Memory Fingerprint share card &amp; sourced comparison.</Card>}
         {route === 'settings' && <Card title="Settings">8-language UI, voices, Hinglish toggle, offline downloads.</Card>}

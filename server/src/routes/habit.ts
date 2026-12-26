@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { HabitState } from '../../../packages/contracts/index.ts';
-import { applyHabitClaim, createInitialHabitState } from '../core/habit.ts';
+import { applyHabitClaim, applyStreakRepair, createInitialHabitState } from '../core/habit.ts';
 
 // In-memory store for Day 1; Postgres persistence wires in via db/queries.ts.
 const habitStore = new Map<string, HabitState>();
@@ -50,5 +50,21 @@ export async function handleClaimHabit(req: IncomingMessage, res: ServerResponse
     sendJson(res, 200, updated);
   } catch {
     sendJson(res, 400, { error: 'Invalid JSON payload' });
+  }
+}
+
+/** POST /api/habit/repair (F33: 90s micro-sprint streak repair) */
+export async function handleRepairHabit(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  try {
+    const body = await readJsonBody(req);
+    const deviceId = typeof body.deviceId === 'string' && body.deviceId ? body.deviceId : 'anonymous';
+    const elapsedSeconds = Number(body.elapsedSeconds ?? 0);
+    const current = habitStore.get(deviceId) ?? createInitialHabitState(0);
+    const updated = applyStreakRepair(current, elapsedSeconds);
+    habitStore.set(deviceId, updated);
+    sendJson(res, 200, updated);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Invalid repair request';
+    sendJson(res, 400, { error: message });
   }
 }
