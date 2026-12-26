@@ -1,17 +1,19 @@
 import { FIXTURE_BOOK_ID, FIXTURE_LINES, FIXTURE_MARKS } from '../../../packages/fixtures/index.ts';
 import { Card, HonestState } from './kit/index.tsx';
-import { EvidenceChip, MarkBadge, OverrulePanel } from './marking/index.ts';
+import { EvidenceChip, LiveMarkDemo, MarkBadge, OverrulePanel } from './marking/index.ts';
 
 /**
- * Returning-page slot mounting Chiranth's <MarkBadge> (F2) and <EvidenceChip> (F13).
- * Akhilesh's returning-page canvas/state engine consumes these widgets directly.
+ * Returning-page slot mounting Chiranth's <MarkBadge> (F2), <EvidenceChip> (F13),
+ * <OverrulePanel> (F14), and live <LiveMarkDemo> for Checkpoint 2.
  */
 export function ReturningPage() {
   const previewMarks = FIXTURE_MARKS.slice(0, 20);
   const lineById = new Map(FIXTURE_LINES.map((line) => [line.id, line]));
 
   return (
-    <Card title="Returning page — marking slot">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kb-space-4)' }}>
+      <LiveMarkDemo />
+      <Card title="Returning page — marking slot">
       <p style={{ marginTop: 0, fontSize: 'var(--kb-text-sm)', color: 'var(--kb-ink-muted)' }}>
         Probabilities and verbatim quoted sentences from the book (thresholds: 0.750 amber / 0.850 ink / 0.900 finish).
       </p>
@@ -65,6 +67,7 @@ export function ReturningPage() {
           })}
         </ul>
       )}
-    </Card>
+      </Card>
+    </div>
   );
 }

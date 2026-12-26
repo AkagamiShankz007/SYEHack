@@ -8,6 +8,7 @@
     "test": "node --test tests/*.test.ts",
     "dev:web": "npm --prefix web run dev",
     "dev:server": "npm --prefix server run dev",
+    "dev:mark": "node --experimental-strip-types server/src/markServer.ts",
     "build:web": "npm --prefix web run build",
     "build:server": "npm --prefix server run build",
     "bench": "node --experimental-strip-types bench/run.ts"
