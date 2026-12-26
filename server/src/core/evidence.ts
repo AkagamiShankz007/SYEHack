@@ -1,8 +1,13 @@
 /**
- * Quoted-sentence evidence rule (F13).
+ * Quoted-sentence evidence rule (F3 / F13).
  * Every 'ink' mark must carry an exact verbatim sentence from the source book text.
  * Never paraphrase, invent, or return a substring that is not present in the source.
  */
+
+import type { MarkResult } from '../../../packages/contracts/index.ts';
+import { classifyProbability } from './thresholds.ts';
+
+const MIN_QUOTE_CHARS = 3;
 
 const STOP_WORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'has', 'he',
@@ -31,13 +36,32 @@ export function splitIntoSentences(sourceText: string): string[] {
   return matches.map((s) => s.trim()).filter((s) => s.length > 0);
 }
 
-/** Verify that a quote appears verbatim inside the source text (whitespace-normalized). */
+/** Verify that a quote is non-trivial, contains alphanumeric content, and appears verbatim in sourceText. */
 export function isExactQuoteInSource(sourceText: string, quote: string | undefined): boolean {
   if (!quote) return false;
   const trimmedQuote = normalizeWhitespace(quote);
-  if (trimmedQuote.length === 0) return false;
+  if (trimmedQuote.length < MIN_QUOTE_CHARS) return false;
+  // Reject punctuation-only or whitespace-only quotes.
+  if (!/[\p{L}\p{N}]/u.test(trimmedQuote)) return false;
   const trimmedSource = normalizeWhitespace(sourceText);
   return trimmedSource.includes(trimmedQuote);
+}
+
+/**
+ * Enforce evidence discipline on any MarkResult (F3).
+ * Downgrades 'ink' -> 'amber' if the quote is missing, trivial, or not verbatim in sourceText.
+ */
+export function assertMarkEvidenceDiscipline(sourceText: string, result: MarkResult): MarkResult {
+  const grounded = isExactQuoteInSource(sourceText, result.evidence);
+  const { prob, label, state } = classifyProbability(result.prob, grounded);
+
+  return {
+    ...result,
+    prob,
+    label,
+    state,
+    ...(grounded ? { evidence: result.evidence } : { evidence: undefined }),
+  };
 }
 
 /**
