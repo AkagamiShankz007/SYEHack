@@ -233,3 +233,12 @@ npm run dev:server
 # Start frontend (http://localhost:5173)
 npm run dev:web
 ```
+
+---
+
+## Pod 1 Day 1 Status (Chiranth — F1 · F2 · F13)
+
+- **F1 (Contracts & Schema):** Canonical SQL schema published in `packages/contracts/schema.sql` (`books`, `lines`, `marks`, `fsrs_state`, `claims`, `sessions`) alongside the frozen TypeScript types in `packages/contracts/index.ts`.
+- **F13 (Thresholds & Evidence):** Frozen Prism thresholds (`0.500 / 0.750 / 0.850 / 0.900`) in `server/src/core/thresholds.ts` and verbatim quoted-sentence evidence extraction in `server/src/core/evidence.ts`. Marks never promote to `ink` without an exact quote from the source line.
+- **F2 (Marking Engine & UI):** `POST /api/mark` wired through `MarkPriorityQueue` (≤ 3 in flight, demo-lane priority via `x-lane: demo`) with deterministic fallback when `SARVAM_API_KEY` is unset or upstream fails. `<MarkBadge>` and `<EvidenceChip>` live under `web/src/components/marking/` and are mounted in `web/src/components/ReturningPage.tsx`.
+- **Tests:** Run `npm test` (27/27 passing).
