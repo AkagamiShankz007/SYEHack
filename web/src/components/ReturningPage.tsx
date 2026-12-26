@@ -1,6 +1,6 @@
-import { FIXTURE_LINES, FIXTURE_MARKS } from '../../../packages/fixtures/index.ts';
+import { FIXTURE_BOOK_ID, FIXTURE_LINES, FIXTURE_MARKS } from '../../../packages/fixtures/index.ts';
 import { Card, HonestState } from './kit/index.tsx';
-import { EvidenceChip, MarkBadge } from './marking/index.ts';
+import { EvidenceChip, MarkBadge, OverrulePanel } from './marking/index.ts';
 
 /**
  * Returning-page slot mounting Chiranth's <MarkBadge> (F2) and <EvidenceChip> (F13).
@@ -54,6 +54,12 @@ export function ReturningPage() {
                   <MarkBadge label={mark.label} prob={mark.prob} latencyMs={mark.latencyMs} />
                 </div>
                 <EvidenceChip evidence={mark.evidence} label={mark.label} prob={mark.prob} />
+                <OverrulePanel
+                  bookId={FIXTURE_BOOK_ID}
+                  lineId={mark.lineId}
+                  originalProb={mark.prob}
+                  originalLabel={mark.label}
+                />
               </li>
             );
           })}
