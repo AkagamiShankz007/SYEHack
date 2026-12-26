@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type DragEvent } from 'react';
 import type { HabitState } from '../../../packages/contracts/index.ts';
 import { FIXTURE_BOOK_ID, FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
 import { Button, Card, HonestState, StreakFlame, Toast } from '../components/kit/index.tsx';
+import { CameraViewfinder } from '../components/CameraViewfinder.tsx';
 import {
   SUPPORTED_UI_LANGS,
   VOICE_PROFILES,
@@ -219,6 +220,8 @@ export function Home() {
             {t.intakeFileHint}
           </p>
           <input
+            id="kb-file-input"
+            name="bookFile"
             type="file"
             aria-label={t.intakeFileTitle}
             accept=".epub,.pdf,.txt,.docx,.doc,.md,.rtf,.azw3,.azw,.mobi,.html"
@@ -229,6 +232,8 @@ export function Home() {
 
       <Card title={t.intakePasteTitle}>
         <textarea
+          id="kb-paste-text"
+          name="pasteText"
           aria-label={t.intakePasteTitle}
           value={pasteText}
           onChange={(e) => setPasteText(e.target.value)}
@@ -258,6 +263,8 @@ export function Home() {
       <Card title={t.intakeUrlTitle}>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <input
+            id="kb-url-input"
+            name="intakeUrl"
             type="url"
             aria-label={t.intakeUrlTitle}
             value={urlInput}
@@ -283,25 +290,15 @@ export function Home() {
         </div>
       </Card>
 
-      <Card title={t.intakeCameraTitle}>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Button variant="secondary" onClick={() => showToast(t.intakeCameraPending)}>
-            {t.intakeCameraAction}
-          </Button>
-          <Button variant="secondary" onClick={() => showToast(t.intakeCameraPending)}>
-            {t.intakeLiveScanAction}
-          </Button>
-        </div>
-        <p style={{ margin: '0.5rem 0 0', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
-          {t.intakeCameraPending}
-        </p>
-      </Card>
+      <CameraViewfinder />
 
       <Card title={t.intakeKindleTitle}>
         <p style={{ margin: '0 0 0.5rem', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
           {t.intakeKindleHint}
         </p>
         <textarea
+          id="kb-kindle-text"
+          name="kindleText"
           aria-label={t.intakeKindleTitle}
           value={kindleText}
           onChange={(e) => setKindleText(e.target.value)}

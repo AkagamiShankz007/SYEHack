@@ -100,6 +100,8 @@ export function CameraViewfinder() {
         </Button>
       </div>
       <input
+        id="kb-camera-photo-input"
+        name="cameraPhoto"
         type="file"
         accept="image/*"
         capture="environment"
