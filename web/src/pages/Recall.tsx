@@ -145,27 +145,43 @@ export function Recall() {
             const mark = marks.find((m) => m.lineId === line.id);
             const isInked = mark?.label === 'ink';
             const isAmber = mark?.label === 'amber';
-            const shouldBlur = blanked && !isInked;
+            const shouldBlur = blanked && !isInked && !isAmber;
             return (
               <div
                 key={line.id}
                 style={{
                   padding: '0.4rem 0.6rem',
                   borderRadius: 'var(--kb-radius)',
-                  border: '1px solid var(--kb-border)',
+                  border: isAmber
+                    ? '1px solid rgba(180,83,9,0.45)'
+                    : '1px solid var(--kb-border)',
                   background: isInked
                     ? 'rgba(0,0,0,0.04)'
                     : isAmber
                       ? 'rgba(180,83,9,0.09)'
                       : 'transparent',
                   fontFamily: 'var(--kb-font-serif)',
-                  color: shouldBlur ? 'transparent' : 'var(--kb-ink)',
-                  textShadow: shouldBlur ? '0 0 10px rgba(30,26,22,0.45)' : 'none',
-                  filter: shouldBlur ? 'blur(4px)' : 'none',
-                  userSelect: shouldBlur ? 'none' : 'auto',
                 }}
               >
-                {line.text}
+                <div
+                  style={{
+                    color: shouldBlur
+                      ? 'transparent'
+                      : isAmber
+                        ? 'rgb(146, 64, 14)'
+                        : 'var(--kb-ink)',
+                    textShadow: shouldBlur ? '0 0 10px rgba(30,26,22,0.45)' : 'none',
+                    filter: shouldBlur ? 'blur(4px)' : 'none',
+                    userSelect: shouldBlur ? 'none' : 'auto',
+                  }}
+                >
+                  {line.text}
+                </div>
+                {mark && (isInked || isAmber) ? (
+                  <div style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)', marginTop: '0.25rem' }}>
+                    {isInked ? 'ink' : 'amber (close)'} · p={mark.prob.toFixed(2)}
+                  </div>
+                ) : null}
               </div>
             );
           })}
