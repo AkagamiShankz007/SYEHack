@@ -61,11 +61,11 @@ test('F13: quoted-sentence evidence rule extracts verbatim sentence and rejects 
   assert.equal(extractEvidenceSentence(source, 'completely unrelated galaxy nebula'), undefined);
 });
 
-test('F2: buildPrismQuestion emits type "null" probabilities-only prompt', () => {
+test('F2: buildPrismQuestion emits type "noul" Decisions API question shape', () => {
   const q = buildPrismQuestion(FIXTURE_LINES[0]);
-  assert.equal(q.type, 'null');
-  assert.equal(q.lineId, FIXTURE_LINES[0].id);
-  assert.match(q.prompt, /0\.\.1/);
+  assert.equal(q.type, 'noul');
+  assert.match(q.instructions, new RegExp(FIXTURE_LINES[0].text.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.ok(q.criteria.true && q.criteria.false);
 });
 
 test('F2: 20 fixture answers return MarkResult with valid probability and grounded evidence', async () => {

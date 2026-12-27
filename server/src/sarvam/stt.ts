@@ -1,4 +1,12 @@
-import { SARVAM_API_BASE, getSarvamApiKey } from './client.ts';
+import {
+  classifySarvamHttpError,
+  getSarvamApiKey,
+  isCreditsBreakerOpen,
+  recordUsage,
+  SARVAM_API_BASE,
+  SARVAM_RATES_INR,
+  SarvamApiError,
+} from './client.ts';
 
 export const SAARAS_REALTIME_WS_URL = 'wss://api.sarvam.ai/speech-to-text-realtime/ws';
 
@@ -11,7 +19,8 @@ export interface SaarasWordTiming {
 export interface SaarasTranscriptResult {
   transcript: string;
   languageCode?: string;
-  /** Raw unsmoothed word timings (hard API for Chiranth's acoustics). */
+  requestId?: string;
+  /** Raw unsmoothed word timings (hard API for hesitation metrics). */
   words: SaarasWordTiming[];
 }
 
@@ -20,13 +29,17 @@ export interface TranscribeOptions {
   mode?: 'transcribe' | 'translate' | 'verbatim' | 'translit' | 'codemix';
   filename?: string;
   mimeType?: string;
+  fetchImpl?: typeof fetch;
 }
 
-/** Saaras v4 — REST speech-to-text for recall clips (<= 30 s) with raw word timings. */
+/** Saaras v4 — REST speech-to-text for recall clips (<= 30 s) with `timestamp_granularity=word`. */
 export async function transcribeAudioClip(
   audioBuffer: Buffer,
   options: TranscribeOptions = {},
 ): Promise<SaarasTranscriptResult> {
+  if (isCreditsBreakerOpen()) {
+    throw new SarvamApiError('CREDITS_EXHAUSTED', 402, 'Sarvam credits breaker is open');
+  }
   const apiKey = getSarvamApiKey();
   if (!audioBuffer || audioBuffer.length === 0) {
     throw new Error('Cannot transcribe empty audio buffer');
@@ -38,29 +51,31 @@ export async function transcribeAudioClip(
   });
   form.append('file', blob, options.filename ?? 'recall.wav');
   form.append('model', 'saaras:v4');
-  form.append('mode', options.mode ?? 'codemix');
-  if (options.languageCode) {
+  form.append('mode', options.mode ?? 'verbatim');
+  if (options.languageCode && options.languageCode !== 'unknown') {
     form.append('language_code', options.languageCode);
   }
-  form.append('with_timestamps', 'true');
+  form.append('timestamp_granularity', 'word');
 
-  const res = await fetch(`${SARVAM_API_BASE}/speech-to-text`, {
+  const fetchFn = options.fetchImpl ?? fetch;
+  const startedAt = performance.now();
+  const res = await fetchFn(`${SARVAM_API_BASE}/speech-to-text`, {
     method: 'POST',
-    headers: {
-      'api-subscription-key': apiKey,
-    },
+    headers: { 'api-subscription-key': apiKey },
     body: form,
     signal: AbortSignal.timeout(20000),
   });
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    throw new Error(`Sarvam Saaras STT failed (${res.status}): ${errText || res.statusText}`);
+    throw classifySarvamHttpError(res.status, errText, res.headers);
   }
 
   const data = (await res.json()) as {
+    request_id?: string;
     transcript?: string;
     language_code?: string;
+    words?: Array<{ text?: string; word?: string; start?: number; end?: number; start_s?: number; end_s?: number }>;
     timestamps?: {
       words?: string[];
       start_time_seconds?: number[];
@@ -68,39 +83,63 @@ export async function transcribeAudioClip(
     };
   };
 
-  const rawWords = data.timestamps?.words ?? [];
-  const starts = data.timestamps?.start_time_seconds ?? [];
-  const ends = data.timestamps?.end_time_seconds ?? [];
+  let words: SaarasWordTiming[] = [];
+  if (Array.isArray(data.words) && data.words.length > 0) {
+    words = data.words.map((w) => ({
+      word: w.text ?? w.word ?? '',
+      startMs: Math.round((w.start ?? w.start_s ?? 0) * 1000),
+      endMs: Math.round((w.end ?? w.end_s ?? 0) * 1000),
+    }));
+  } else if (data.timestamps?.words) {
+    const starts = data.timestamps.start_time_seconds ?? [];
+    const ends = data.timestamps.end_time_seconds ?? [];
+    words = data.timestamps.words.map((word, idx) => ({
+      word,
+      startMs: Math.round((starts[idx] ?? 0) * 1000),
+      endMs: Math.round((ends[idx] ?? 0) * 1000),
+    }));
+  }
 
-  // Expose raw timings verbatim — never silently smoothed.
-  const words: SaarasWordTiming[] = rawWords.map((word, idx) => ({
-    word,
-    startMs: Math.round((starts[idx] ?? 0) * 1000),
-    endMs: Math.round((ends[idx] ?? 0) * 1000),
-  }));
+  recordUsage({
+    product: 'saaras',
+    model: 'saaras:v4',
+    requestId: data.request_id,
+    latencyMs: Math.round(performance.now() - startedAt),
+    estimatedInr: 10 * SARVAM_RATES_INR.sttPerSecond,
+    ok: true,
+  });
 
   return {
     transcript: data.transcript ?? '',
     languageCode: data.language_code,
+    requestId: data.request_id,
     words,
   };
 }
 
-/** Build authenticated realtime WS config for Saaras v4 streaming (server-side only). */
-export function getSaarasRealtimeConfig(languageCode = 'unknown'): {
+/** Build authenticated realtime WS config for Saaras v4 streaming (full §3 query string). */
+export function getSaarasRealtimeConfig(languageCode = 'auto'): {
   url: string;
   headers: Record<string, string>;
 } {
   const apiKey = getSarvamApiKey();
-  const url = `${SAARAS_REALTIME_WS_URL}?model=saaras:v4&language_code=${encodeURIComponent(languageCode)}`;
+  const safeLang = !languageCode || languageCode === 'unknown' ? 'auto' : languageCode;
+  const params = new URLSearchParams({
+    model: 'saaras:v4',
+    language_code: safeLang,
+    mode: 'verbatim',
+    stream_type: 'balanced',
+    endpointing: 'vad',
+    encoding: 'linear16',
+    sample_rate: '16000',
+    return_timestamps: 'true',
+    timestamp_granularity: 'word',
+    threshold: '0.3',
+    silence_duration_ms: '700',
+    min_speech_duration_ms: '250',
+  });
   return {
-    url,
+    url: `${SAARAS_REALTIME_WS_URL}?${params.toString()}`,
     headers: { 'api-subscription-key': apiKey },
   };
-}
-
-/** Legacy stub entrypoint kept compatible with existing imports. */
-export async function transcribeStream(): Promise<void> {
-  getSaarasRealtimeConfig();
-  throw new Error('Use getSaarasRealtimeConfig() with WebSocket bridge or transcribeAudioClip() for clips.');
 }

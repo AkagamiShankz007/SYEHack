@@ -24,6 +24,7 @@ export interface MarkResult {
   evidence?: string; // exact quoted sentence from the book
   state: LineState;
   latencyMs: number;
+  mode?: 'prism' | 'deterministic-fallback'; // additive: true scorer provenance
 }
 
 export interface HintRequest {

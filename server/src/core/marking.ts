@@ -1,6 +1,7 @@
 import type { BookLine, MarkRequest, MarkResult } from '../../../packages/contracts/index.ts';
 import { scoreLinesWithPrism, type PrismMode } from '../sarvam/prism.ts';
 import { isExactQuoteInSource } from './evidence.ts';
+import { applyNumberQuoteLock } from './numberLock.ts';
 import { classifyProbability, meetsFinishThreshold, PRISM_THRESHOLDS } from './thresholds.ts';
 
 export const MAX_MARK_LINES_PER_CALL = 50;
@@ -139,14 +140,18 @@ export async function markLines(
     const { prob, label, state } = classifyProbability(rawProb, Boolean(groundedEvidence));
     const latencyMs = Math.max(0, Math.round(performance.now() - startedAt));
 
-    return {
+    const baseResult: MarkResult = {
       lineId: line.id,
       prob,
       label,
       ...(groundedEvidence ? { evidence: groundedEvidence } : {}),
       state,
       latencyMs,
+      mode: score?.mode ?? 'deterministic-fallback',
     };
+
+    // Live path runs through number/quote-lock guard so drifted numbers never ink.
+    return applyNumberQuoteLock(line.text, request.answer, baseResult).result;
   });
 
   return {
