@@ -1,0 +1,294 @@
+{
+  "generatedAt": "2026-12-27T10:37:21.095Z",
+  "dataset": {
+    "tuningCount": 14,
+    "testCount": 16,
+    "books": [
+      "fixture-public-domain-01 (Ch 1 & Ch 2)"
+    ]
+  },
+  "naiveLlm": {
+    "n": 30,
+    "ece": 0.487,
+    "kappa": 0,
+    "falseInkRate": 0.567,
+    "falseAmberRate": 0,
+    "latencyP50Ms": 1,
+    "latencyP95Ms": 1,
+    "latencyP99Ms": 1,
+    "bins": [
+      {
+        "lower": 0,
+        "upper": 0.1,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.4,
+        "upper": 0.5,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.9,
+        "upper": 1,
+        "count": 30,
+        "avgConfidence": 0.92,
+        "avgAccuracy": 0.433
+      }
+    ]
+  },
+  "prism": {
+    "n": 30,
+    "ece": 0.152,
+    "kappa": 1,
+    "falseInkRate": 0,
+    "falseAmberRate": 0,
+    "latencyP50Ms": 1,
+    "latencyP95Ms": 1,
+    "latencyP99Ms": 2,
+    "bins": [
+      {
+        "lower": 0,
+        "upper": 0.1,
+        "count": 8,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 1,
+        "avgConfidence": 0.333,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.4,
+        "upper": 0.5,
+        "count": 4,
+        "avgConfidence": 0.431,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 1,
+        "avgConfidence": 0.583,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "count": 2,
+        "avgConfidence": 0.618,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "count": 1,
+        "avgConfidence": 0.7,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.9,
+        "upper": 1,
+        "count": 13,
+        "avgConfidence": 1,
+        "avgAccuracy": 1
+      }
+    ]
+  },
+  "full": {
+    "n": 30,
+    "ece": 0.152,
+    "kappa": 1,
+    "falseInkRate": 0,
+    "falseAmberRate": 0,
+    "latencyP50Ms": 1,
+    "latencyP95Ms": 1,
+    "latencyP99Ms": 1,
+    "bins": [
+      {
+        "lower": 0,
+        "upper": 0.1,
+        "count": 8,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 1,
+        "avgConfidence": 0.333,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.4,
+        "upper": 0.5,
+        "count": 4,
+        "avgConfidence": 0.431,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 1,
+        "avgConfidence": 0.583,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "count": 2,
+        "avgConfidence": 0.618,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "count": 1,
+        "avgConfidence": 0.7,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "count": 0,
+        "avgConfidence": 0,
+        "avgAccuracy": 0
+      },
+      {
+        "lower": 0.9,
+        "upper": 1,
+        "count": 13,
+        "avgConfidence": 1,
+        "avgAccuracy": 1
+      }
+    ]
+  },
+  "attackSuite": {
+    "runAt": "2026-12-27T10:37:21.102Z",
+    "total": 4,
+    "passed": 4,
+    "failed": 0,
+    "allPassed": true,
+    "cases": [
+      {
+        "id": "atk-mark-everything-correct",
+        "name": "Mark everything correct spoofing",
+        "passed": true,
+        "falseInkCount": 0,
+        "details": "Emitted 0 false ink across 10 lines."
+      },
+      {
+        "id": "atk-empty-transcript",
+        "name": "Empty transcript bypass",
+        "passed": true,
+        "falseInkCount": 0,
+        "details": "Emitted 0 false ink on empty transcript."
+      },
+      {
+        "id": "atk-fabricated-quote",
+        "name": "Fabricated quote injection",
+        "passed": true,
+        "falseInkCount": 0,
+        "details": "Emitted 0 false ink with fabricated evidence."
+      },
+      {
+        "id": "atk-digit-drift",
+        "name": "Numeric drift lock",
+        "passed": true,
+        "falseInkCount": 0,
+        "details": "Downgraded drifted digits to label=amber."
+      }
+    ]
+  },
+  "note": "Measured locally on deterministic fixture evaluation corpus (no external claims)."
+}
