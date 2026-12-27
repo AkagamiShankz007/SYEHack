@@ -16,6 +16,8 @@ import { handleHint } from './routes/hint.ts';
 import { handleGetOverrules, handlePostOverrule } from './routes/overrule.ts';
 import { handleFsrsRefresh } from './routes/fsrs.ts';
 import { handleContradictions } from './routes/contradictions.ts';
+import { handleClassify } from './routes/classify.ts';
+import { handleGetBenchmark } from './routes/benchmark.ts';
 import { attachRecallWebSocket } from './ws/recall.ts';
 
 export function createAppServer(): http.Server {
@@ -44,6 +46,8 @@ export function createAppServer(): http.Server {
     if (url.startsWith('/api/mark') && method === 'POST') return handleMark(req, res);
     if (url.startsWith('/api/fsrs/refresh') && method === 'POST') return handleFsrsRefresh(req, res);
     if (url.startsWith('/api/contradictions') && method === 'POST') return handleContradictions(req, res);
+    if (url.startsWith('/api/classify') && method === 'POST') return handleClassify(req, res);
+    if (url.startsWith('/api/benchmark') && method === 'GET') return handleGetBenchmark(req, res);
     if (url.startsWith('/api/hint') && method === 'POST') return handleHint(req, res);
     if (url.startsWith('/api/overrules') && method === 'GET') return handleGetOverrules(req, res);
     if (url.startsWith('/api/overrules') && method === 'POST') return handlePostOverrule(req, res);

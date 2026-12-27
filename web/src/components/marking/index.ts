@@ -8,3 +8,7 @@ export { ContradictionCard } from './ContradictionCard.tsx';
 export type { ContradictionItem } from './ContradictionCard.tsx';
 export { HintOverlay } from './HintOverlay.tsx';
 export type { HintOverlayProps } from './HintOverlay.tsx';
+export { DistortionReplay } from './DistortionReplay.tsx';
+export type { DistortionReplayProps } from './DistortionReplay.tsx';
+export { CompetenceMeter } from './CompetenceMeter.tsx';
+export type { CompetenceMeterProps } from './CompetenceMeter.tsx';
