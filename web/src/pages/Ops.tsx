@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
 import { Button, Card, HonestState } from '../components/kit/index.tsx';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
+import { API_BASE } from '../lib/apiBase.ts';
 
 interface LatencySummary {
   count: number;

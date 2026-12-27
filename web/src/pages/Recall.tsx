@@ -6,9 +6,11 @@ import { HesitationHeatmap, type HeatmapSegment } from '../components/Hesitation
 import { HintOverlay } from '../components/marking/index.ts';
 import { ReturningPage } from '../components/ReturningPage.tsx';
 import { getActiveBook } from '../lib/activeBook.ts';
+import { API_BASE } from '../lib/apiBase.ts';
+import { getDeviceId } from '../lib/deviceId.ts';
 import { enqueueOfflineItem } from '../lib/offlineQueue.ts';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
+const WINDOW_SIZE = 10;
 
 /**
  * F12 Returning Page screen — blank -> speak -> ink canvas mounting Chiranth's
@@ -18,7 +20,10 @@ const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
 export function Recall() {
   const active = getActiveBook();
   const bookId = active?.bookId ?? FIXTURE_BOOK_ID;
-  const lines = (active?.lines ?? FIXTURE_LINES).slice(0, 6);
+  const allLines = active?.lines ?? FIXTURE_LINES;
+  const [windowStart, setWindowStart] = useState(0);
+  const lines = allLines.slice(windowStart, windowStart + WINDOW_SIZE);
+  const sessionId = `${getDeviceId()}-${bookId}`;
 
   const [blanked, setBlanked] = useState(true);
   const [answer, setAnswer] = useState('');
@@ -89,7 +94,7 @@ export function Recall() {
           bookId,
           text: first.text,
           stallMs: 5200,
-          sessionId: 'demo-returning',
+          sessionId,
         }),
       });
       if (res.ok) {
@@ -106,8 +111,26 @@ export function Recall() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kb-space-4)' }}>
       <Card title="Returning page — close & recall (F12)">
         <p style={{ marginTop: 0, fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
-          {active ? active.title : 'Fixture Book'} · {lines.length} active lines
+          {active ? active.title : 'Fixture Book'} · Lines {windowStart + 1}–{Math.min(allLines.length, windowStart + WINDOW_SIZE)} of {allLines.length}
         </p>
+        {allLines.length > WINDOW_SIZE ? (
+          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.6rem' }}>
+            <Button
+              variant="secondary"
+              onClick={() => setWindowStart((s) => Math.max(0, s - WINDOW_SIZE))}
+              disabled={windowStart === 0}
+            >
+              Prev {WINDOW_SIZE}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setWindowStart((s) => (s + WINDOW_SIZE < allLines.length ? s + WINDOW_SIZE : s))}
+              disabled={windowStart + WINDOW_SIZE >= allLines.length}
+            >
+              Next {WINDOW_SIZE}
+            </Button>
+          </div>
+        ) : null}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '0.75rem' }}>
           {lines.map((line) => {

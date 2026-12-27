@@ -3,7 +3,7 @@ import { Card, HonestState, Toast } from './kit/index.tsx';
 import { setActiveBook } from '../lib/activeBook.ts';
 import type { BookLine } from '../../../packages/contracts/index.ts';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
+import { API_BASE } from '../lib/apiBase.ts';
 
 interface CaptureResult {
   bookId: string;

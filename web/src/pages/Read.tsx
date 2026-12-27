@@ -10,7 +10,7 @@ import {
 } from '../i18n/catalogue.ts';
 import { getActiveBook, setActiveBook } from '../lib/activeBook.ts';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
+import { API_BASE } from '../lib/apiBase.ts';
 
 interface BookMeta {
   bookId: string;

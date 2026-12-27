@@ -3,6 +3,8 @@ import type { HabitState } from '../../../packages/contracts/index.ts';
 import { FIXTURE_BOOK_ID, FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
 import { Button, Card, HonestState, StreakFlame, Toast } from '../components/kit/index.tsx';
 import { CameraViewfinder } from '../components/CameraViewfinder.tsx';
+import { API_BASE } from '../lib/apiBase.ts';
+import { getDeviceId } from '../lib/deviceId.ts';
 import { setActiveBook } from '../lib/activeBook.ts';
 import type { BookLine } from '../../../packages/contracts/index.ts';
 import {
@@ -22,22 +24,13 @@ interface IngestSummary {
   contentHash: string;
 }
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
-
-const CURATED_SHELF = [
-  {
-    id: FIXTURE_BOOK_ID,
-    title: 'Fixture Book (40 lines)',
-    author: 'Public-domain fixture pack',
-    text: FIXTURE_LINES.map((l) => l.text).join('\n'),
-  },
-  {
-    id: 'cabuliwallah',
-    title: 'Cabuliwallah',
-    author: 'Rabindranath Tagore',
-    text: 'My five-year-old daughter Mini cannot live without chattering.\nI really believe that in all her life she has not wasted a minute in silence.\nOne morning, when I was in the midst of the seventeenth chapter of my new novel, my little Mini stole into the room.',
-  },
-];
+interface ShelfBook {
+  bookId: string;
+  title: string;
+  author?: string;
+  lineCount: number;
+  source: string;
+}
 
 export function Home() {
   const [lang, setLang] = useState<UiLang>('en');
@@ -49,19 +42,29 @@ export function Home() {
   const [lastIngest, setLastIngest] = useState<IngestSummary | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [habit, setHabit] = useState<HabitState | null>(null);
+  const [shelfBooks, setShelfBooks] = useState<ShelfBook[]>([]);
 
   const switched = switchLanguageAndVoice(lang);
   const t = switched.strings;
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/api/habit?deviceId=home-preview`)
+    const deviceId = getDeviceId();
+    fetch(`${API_BASE}/api/habit?deviceId=${encodeURIComponent(deviceId)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: HabitState | null) => {
         if (active && data) setHabit(data);
       })
       .catch(() => {
         if (active) setHabit(null);
+      });
+    fetch(`${API_BASE}/api/intake/books`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { books?: ShelfBook[] } | null) => {
+        if (active && data?.books) setShelfBooks(data.books);
+      })
+      .catch(() => {
+        if (active) setShelfBooks([]);
       });
     return () => {
       active = false;
@@ -346,38 +349,98 @@ export function Home() {
 
       <Card title={t.shelfTitle}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kb-space-2)' }}>
-          {CURATED_SHELF.map((book) => (
+          {shelfBooks.length === 0 ? (
             <div
-              key={book.id}
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 gap: '0.5rem',
                 padding: '0.5rem 0',
-                borderBottom: '1px solid var(--kb-border)',
               }}
             >
               <div>
-                <div style={{ fontWeight: 600, fontSize: 'var(--kb-text-sm)' }}>{book.title}</div>
-                <div style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>{book.author}</div>
+                <div style={{ fontWeight: 600, fontSize: 'var(--kb-text-sm)' }}>
+                  Fixture Book ({FIXTURE_LINES.length} {t.linesLabel})
+                </div>
+                <div style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+                  {FIXTURE_BOOK_ID}
+                </div>
               </div>
               <Button
                 variant="secondary"
                 onClick={() =>
                   void submitIntake({
                     mode: 'curated',
-                    explicitId: book.id,
-                    title: book.title,
-                    author: book.author,
-                    text: book.text,
+                    explicitId: FIXTURE_BOOK_ID,
+                    title: `Fixture Book (${FIXTURE_LINES.length} lines)`,
+                    text: FIXTURE_LINES.map((l) => l.text).join('\n'),
                   })
                 }
               >
                 {t.shelfOpen}
               </Button>
             </div>
-          ))}
+          ) : (
+            shelfBooks.map((book) => (
+              <div
+                key={book.bookId}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  padding: '0.5rem 0',
+                  borderBottom: '1px solid var(--kb-border)',
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 'var(--kb-text-sm)' }}>{book.title}</div>
+                  <div style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+                    {book.author ? `${book.author} · ` : ''}
+                    {book.lineCount} {t.linesLabel} · {book.source}
+                  </div>
+                </div>
+                <Button
+                  variant="secondary"
+                  onClick={async () => {
+                    const res = await fetch(`${API_BASE}/api/intake/books/${encodeURIComponent(book.bookId)}`);
+                    if (!res.ok) {
+                      setStatus('error');
+                      setErrorMsg(t.statusError);
+                      return;
+                    }
+                    const data = (await res.json()) as {
+                      bookId: string;
+                      title: string;
+                      contentHash?: string;
+                      lineCount: number;
+                      lines: BookLine[];
+                    };
+                    setActiveBook({
+                      bookId: data.bookId,
+                      title: data.title,
+                      lines: data.lines,
+                      contentHash: data.contentHash,
+                    });
+                    setLastIngest({
+                      id: data.bookId,
+                      bookId: data.bookId,
+                      title: data.title,
+                      lineCount: data.lineCount,
+                      byteLength: 0,
+                      deduplicated: true,
+                      contentHash: data.contentHash ?? '',
+                    });
+                    setStatus('ready');
+                    showToast(`${t.statusReady}: ${data.lineCount} ${t.linesLabel}`);
+                  }}
+                >
+                  {t.shelfOpen}
+                </Button>
+              </div>
+            ))
+          )}
         </div>
       </Card>
 
