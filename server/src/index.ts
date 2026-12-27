@@ -1,4 +1,6 @@
+import { readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { handleIngest } from './routes/ingest.ts';
@@ -27,14 +29,90 @@ import { handleGetBenchmark } from './routes/benchmark.ts';
 import { handlePreread } from './routes/preread.ts';
 import { attachRecallWebSocket } from './ws/recall.ts';
 
+const START_TIME = Date.now();
+const WEB_DIST_DIR = path.resolve(import.meta.dirname, '../../web/dist');
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2',
+};
+
+function getCorsHeaders(): Record<string, string> {
+  const allowedOrigin = process.env.ALLOWED_ORIGIN?.trim();
+  if (!allowedOrigin) return {};
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    Vary: 'Origin',
+  };
+}
+
+function sendJson(res: http.ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, {
+    'Content-Type': 'application/json',
+    ...getCorsHeaders(),
+  });
+  res.end(JSON.stringify(body));
+}
+
+function tryServeStatic(reqPath: string, method: string, res: http.ServerResponse): boolean {
+  if (method !== 'GET' && method !== 'HEAD') return false;
+  if (reqPath.startsWith('/api/')) return false;
+
+  const safePath = path.normalize(reqPath).replace(/^(\.\.[/\\])+/, '');
+  const candidate = path.join(WEB_DIST_DIR, safePath === '/' ? 'index.html' : safePath);
+
+  const trySend = (filePath: string, cacheControl: string): boolean => {
+    try {
+      const stat = statSync(filePath);
+      if (!stat.isFile()) return false;
+      const ext = path.extname(filePath).toLowerCase();
+      const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
+      res.writeHead(200, {
+        'Content-Type': contentType,
+        'Cache-Control': cacheControl,
+      });
+      if (method === 'HEAD') {
+        res.end();
+      } else {
+        res.end(readFileSync(filePath));
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  if (candidate.startsWith(WEB_DIST_DIR)) {
+    const isImmutableAsset = reqPath.startsWith('/assets/');
+    if (trySend(candidate, isImmutableAsset ? 'public, max-age=31536000, immutable' : 'no-cache')) {
+      return true;
+    }
+  }
+
+  // SPA fallback only for non-/api GET/HEAD requests
+  return trySend(path.join(WEB_DIST_DIR, 'index.html'), 'no-cache');
+}
+
 export function createAppServer(): http.Server {
   const server = http.createServer(async (req, res) => {
-    const url = req.url ?? '/';
+    const rawUrl = req.url ?? '/';
+    const urlPath = new URL(rawUrl, 'http://localhost').pathname;
     const method = req.method ?? 'GET';
 
     if (method === 'OPTIONS') {
+      const cors = getCorsHeaders();
       res.writeHead(204, {
-        'Access-Control-Allow-Origin': '*',
+        ...cors,
         'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type',
       });
@@ -42,45 +120,57 @@ export function createAppServer(): http.Server {
       return;
     }
 
-    if (url.startsWith('/api/habit/repair') && method === 'POST') return handleRepairHabit(req, res);
-    if (url.startsWith('/api/habit/claim') && method === 'POST') return handleClaimHabit(req, res);
-    if (url.startsWith('/api/habit') && method === 'GET') return handleGetHabit(req, res);
-    if (url.startsWith('/api/episodes/') && method === 'GET') return handleGetEpisodes(req, res);
-    if (url.startsWith('/api/progress/') && method === 'GET') return handleGetBookProgress(req, res);
-    if (url.startsWith('/api/momentum') && method === 'GET') return handleGetMomentum(req, res);
-    if (url.startsWith('/api/share/card') && method === 'POST') return handlePostShareCard(req, res);
-    if (url.startsWith('/api/redteam') && method === 'GET') return handleGetRedteam(req, res);
-    if (url.startsWith('/api/mark') && method === 'POST') return handleMark(req, res);
-    if (url.startsWith('/api/fsrs/refresh') && method === 'POST') return handleFsrsRefresh(req, res);
-    if (url.startsWith('/api/contradictions') && method === 'POST') return handleContradictions(req, res);
-    if (url.startsWith('/api/classify') && method === 'POST') return handleClassify(req, res);
-    if (url.startsWith('/api/benchmark') && method === 'GET') return handleGetBenchmark(req, res);
-    if (url.startsWith('/api/preread') && method === 'POST') return handlePreread(req, res);
-    if (url.startsWith('/api/hint') && method === 'POST') return handleHint(req, res);
-    if (url.startsWith('/api/overrules') && method === 'GET') return handleGetOverrules(req, res);
-    if (url.startsWith('/api/overrules') && method === 'POST') return handlePostOverrule(req, res);
-    if (url.startsWith('/api/intake')) return handleIntake(req, res);
-    if (url.startsWith('/api/capture/photo')) return handleCapturePhoto(req, res);
-    if (url.startsWith('/api/capture/live')) return handleLiveCapture(req, res);
-    if (url.startsWith('/api/translate')) return handleTranslate(req, res);
-    if (url.startsWith('/api/returning')) return handleReturning(req, res);
-    if (url.startsWith('/api/replay')) return handleReplay(req, res);
-    if (url.startsWith('/api/report/weekly')) return handleWeeklyReport(req, res);
-    if (url.startsWith('/api/room')) return handleRoom(req, res);
-    if (url.startsWith('/api/export/')) return handleExport(req, res);
-    if (url === '/api/session' && method === 'POST') return handleCreateSession(req, res);
-    if (url.startsWith('/api/session/') && method === 'GET') {
-      const id = new URL(url, 'http://localhost').pathname.split('/')[3] ?? '';
+    if (urlPath === '/api/health' && method === 'GET') {
+      sendJson(res, 200, {
+        ok: true,
+        version: '0.1.0',
+        sarvam: { configured: Boolean(process.env.SARVAM_API_KEY) },
+        db: { ok: true, driver: 'memory' },
+        uptime_s: Math.round((Date.now() - START_TIME) / 1000),
+      });
+      return;
+    }
+
+    if (rawUrl.startsWith('/api/habit/repair') && method === 'POST') return handleRepairHabit(req, res);
+    if (rawUrl.startsWith('/api/habit/claim') && method === 'POST') return handleClaimHabit(req, res);
+    if (rawUrl.startsWith('/api/habit') && method === 'GET') return handleGetHabit(req, res);
+    if (rawUrl.startsWith('/api/episodes/') && method === 'GET') return handleGetEpisodes(req, res);
+    if (rawUrl.startsWith('/api/progress/') && method === 'GET') return handleGetBookProgress(req, res);
+    if (rawUrl.startsWith('/api/momentum') && method === 'GET') return handleGetMomentum(req, res);
+    if (rawUrl.startsWith('/api/share/card') && method === 'POST') return handlePostShareCard(req, res);
+    if (rawUrl.startsWith('/api/redteam') && method === 'GET') return handleGetRedteam(req, res);
+    if (rawUrl.startsWith('/api/mark') && method === 'POST') return handleMark(req, res);
+    if (rawUrl.startsWith('/api/fsrs/refresh') && method === 'POST') return handleFsrsRefresh(req, res);
+    if (rawUrl.startsWith('/api/contradictions') && method === 'POST') return handleContradictions(req, res);
+    if (rawUrl.startsWith('/api/classify') && method === 'POST') return handleClassify(req, res);
+    if (rawUrl.startsWith('/api/benchmark') && method === 'GET') return handleGetBenchmark(req, res);
+    if (rawUrl.startsWith('/api/preread') && method === 'POST') return handlePreread(req, res);
+    if (rawUrl.startsWith('/api/hint') && method === 'POST') return handleHint(req, res);
+    if (rawUrl.startsWith('/api/overrules') && method === 'GET') return handleGetOverrules(req, res);
+    if (rawUrl.startsWith('/api/overrules') && method === 'POST') return handlePostOverrule(req, res);
+    if (rawUrl.startsWith('/api/intake')) return handleIntake(req, res);
+    if (rawUrl.startsWith('/api/capture/photo')) return handleCapturePhoto(req, res);
+    if (rawUrl.startsWith('/api/capture/live')) return handleLiveCapture(req, res);
+    if (rawUrl.startsWith('/api/translate')) return handleTranslate(req, res);
+    if (rawUrl.startsWith('/api/returning')) return handleReturning(req, res);
+    if (rawUrl.startsWith('/api/replay')) return handleReplay(req, res);
+    if (rawUrl.startsWith('/api/report/weekly')) return handleWeeklyReport(req, res);
+    if (rawUrl.startsWith('/api/room')) return handleRoom(req, res);
+    if (rawUrl.startsWith('/api/export/')) return handleExport(req, res);
+    if (urlPath === '/api/session' && method === 'POST') return handleCreateSession(req, res);
+    if (rawUrl.startsWith('/api/session/') && method === 'GET') {
+      const id = urlPath.split('/')[3] ?? '';
       return handleGetSession(req, res, id);
     }
-    if (url.startsWith('/api/metrics') && method === 'GET') return handleGetMetrics(req, res);
-    if (url.startsWith('/api/ingest')) return handleIngest(req, res);
-    if (url.startsWith('/api/generate')) return handleGenerate(req, res);
-    if (url.startsWith('/api/audio')) return handleAudio(req, res);
-    if (url.startsWith('/api/progress')) return handleProgress(req, res);
+    if (rawUrl.startsWith('/api/metrics') && method === 'GET') return handleGetMetrics(req, res);
+    if (rawUrl.startsWith('/api/ingest')) return handleIngest(req, res);
+    if (rawUrl.startsWith('/api/generate')) return handleGenerate(req, res);
+    if (rawUrl.startsWith('/api/audio')) return handleAudio(req, res);
+    if (rawUrl.startsWith('/api/progress')) return handleProgress(req, res);
 
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, service: 'kitaab-band' }));
+    if (tryServeStatic(urlPath, method, res)) return;
+
+    sendJson(res, 404, { error: 'not found' });
   });
 
   const wss = new WebSocketServer({ server, path: '/ws/recall' });
@@ -93,8 +183,9 @@ const isDirectRun =
 
 if (isDirectRun) {
   const PORT = Number(process.env.PORT ?? 3001);
+  const HOST = process.env.HOST ?? '0.0.0.0';
   const server = createAppServer();
-  server.listen(PORT, () => {
-    console.log(`Kitaab Band server listening on http://localhost:${PORT}`);
+  server.listen(PORT, HOST, () => {
+    console.log(`Kitaab Band server listening on http://${HOST}:${PORT}`);
   });
 }

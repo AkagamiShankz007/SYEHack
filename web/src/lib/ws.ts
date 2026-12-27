@@ -1,13 +1,48 @@
-const WS_URL = import.meta.env.VITE_WS_URL ?? 'ws://localhost:3001/ws/recall';
+import { WS_BASE } from './api.ts';
 
-export function createRecallSocket(onMessage: (data: unknown) => void): WebSocket {
-  const ws = new WebSocket(WS_URL);
+export interface RecallSocketOptions {
+  sessionId?: string;
+  token?: string;
+  since?: number;
+  onMessage: (data: unknown) => void;
+  onOpen?: () => void;
+  onClose?: (event: CloseEvent) => void;
+}
+
+export function buildRecallWsUrl(options: Pick<RecallSocketOptions, 'sessionId' | 'token' | 'since'>): string {
+  if (options.sessionId) {
+    const params = new URLSearchParams();
+    if (options.since !== undefined) params.set('since', String(options.since));
+    const qs = params.toString();
+    return `${WS_BASE}/session/${encodeURIComponent(options.sessionId)}${qs ? `?${qs}` : ''}`;
+  }
+  return `${WS_BASE}/ws/recall`;
+}
+
+export function createRecallSocket(
+  onMessageOrOptions: ((data: unknown) => void) | RecallSocketOptions,
+): WebSocket {
+  const options: RecallSocketOptions =
+    typeof onMessageOrOptions === 'function'
+      ? { onMessage: onMessageOrOptions }
+      : onMessageOrOptions;
+
+  const ws = new WebSocket(buildRecallWsUrl(options));
+  ws.addEventListener('open', () => {
+    if (options.token) {
+      ws.send(JSON.stringify({ event: 'hello', token: options.token }));
+    }
+    options.onOpen?.();
+  });
   ws.addEventListener('message', (event) => {
     try {
-      onMessage(JSON.parse(String(event.data)));
+      options.onMessage(JSON.parse(String(event.data)));
     } catch {
-      onMessage(event.data);
+      options.onMessage(event.data);
     }
   });
+  if (options.onClose) {
+    ws.addEventListener('close', options.onClose);
+  }
   return ws;
 }

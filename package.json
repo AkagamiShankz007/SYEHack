@@ -10,6 +10,9 @@
     "dev:server": "npm --prefix server run dev",
     "build:web": "npm --prefix web run build",
     "build:server": "npm --prefix server run build",
+    "start": "npm --prefix server run start",
+    "check": "npm test && npm --prefix server run build && npm run build:web",
+    "smoke": "node scripts/smoke.mjs",
     "bench": "node --experimental-strip-types bench/run.ts"
   }
 }
