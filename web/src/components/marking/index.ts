@@ -4,3 +4,7 @@ export { EvidenceChip } from './EvidenceChip.tsx';
 export type { EvidenceChipProps } from './EvidenceChip.tsx';
 export { OverrulePanel } from './OverrulePanel.tsx';
 export type { OverrulePanelProps } from './OverrulePanel.tsx';
+export { ContradictionCard } from './ContradictionCard.tsx';
+export type { ContradictionItem } from './ContradictionCard.tsx';
+export { HintOverlay } from './HintOverlay.tsx';
+export type { HintOverlayProps } from './HintOverlay.tsx';
