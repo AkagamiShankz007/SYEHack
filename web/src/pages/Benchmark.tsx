@@ -135,15 +135,15 @@ export function Benchmark() {
         )}
       </Card>
 
-      <Card title="Naive-LLM vs Prism vs Full">
+      <Card title="Offline Scorer Comparison (not live Prism)">
         <div style={{ overflowX: 'auto' }}>
           <table className="kb-mono" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--kb-text-mono)' }}>
             <thead>
               <tr style={{ textAlign: 'left', color: 'var(--kb-text-muted)', borderBottom: '1px solid var(--kb-border-subtle)' }}>
                 <th style={{ padding: '6px 4px' }}>Metric</th>
-                <th style={{ padding: '6px 4px' }}>Naive</th>
-                <th style={{ padding: '6px 4px' }}>Prism</th>
-                <th style={{ padding: '6px 4px', color: 'var(--kb-accent-primary)' }}>Full</th>
+                <th style={{ padding: '6px 4px' }}>Strawman*</th>
+                <th style={{ padding: '6px 4px' }}>Offline</th>
+                <th style={{ padding: '6px 4px', color: 'var(--kb-accent-primary)' }}>Offline+Guards</th>
               </tr>
             </thead>
             <tbody>

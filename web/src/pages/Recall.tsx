@@ -75,7 +75,7 @@ export function Recall() {
     try {
       const res = await fetch(`${API_BASE}/api/mark`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-lane': 'demo' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
       if (!res.ok) {

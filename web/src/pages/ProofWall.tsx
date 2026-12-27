@@ -106,15 +106,15 @@ export function ProofWall() {
         )}
       </Card>
 
-      <Card title="Naive LLM vs Prism (measured)">
+      <Card title="Offline Scorer vs Strawman (not live Prism)">
         {!bench ? (
           <p style={{ margin: 0, fontSize: 'var(--kb-text-body)', color: 'var(--kb-text-muted)' }}>
-            Connect to `/api/benchmark` to compare measured metrics. No numbers are hardcoded.
+            Connect to `/api/benchmark` to view offline harness numbers. No numbers are hardcoded.
           </p>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <div style={{ padding: '12px', borderRadius: 'var(--kb-radius)', border: '1px solid var(--kb-state-error)', background: 'var(--kb-state-error-bg)' }}>
-              <div className="kb-mono" style={{ fontSize: '10px', color: 'var(--kb-state-error)', fontWeight: 700 }}>NAIVE LLM</div>
+              <div className="kb-mono" style={{ fontSize: '10px', color: 'var(--kb-state-error)', fontWeight: 700 }}>STRAWMAN (SYNTHETIC)</div>
               <div className="kb-mono" style={{ marginTop: '6px', fontSize: 'var(--kb-text-mono)' }}>
                 κ: {bench.naiveLlm.kappa.toFixed(3)}<br />
                 ECE: {bench.naiveLlm.ece.toFixed(3)}<br />
@@ -122,7 +122,7 @@ export function ProofWall() {
               </div>
             </div>
             <div style={{ padding: '12px', borderRadius: 'var(--kb-radius)', border: '1px solid var(--kb-accent-primary)', background: 'rgba(198,255,61,0.08)' }}>
-              <div className="kb-mono" style={{ fontSize: '10px', color: 'var(--kb-accent-primary)', fontWeight: 700 }}>PRISM FULL</div>
+              <div className="kb-mono" style={{ fontSize: '10px', color: 'var(--kb-accent-primary)', fontWeight: 700 }}>OFFLINE + GUARDS</div>
               <div className="kb-mono" style={{ marginTop: '6px', fontSize: 'var(--kb-text-mono)' }}>
                 κ: {bench.full.kappa.toFixed(3)}<br />
                 ECE: {bench.full.ece.toFixed(3)}<br />
