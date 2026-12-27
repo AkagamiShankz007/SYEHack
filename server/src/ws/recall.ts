@@ -1,91 +1,104 @@
+import type { IncomingMessage } from 'node:http';
 import type { WebSocket, WebSocketServer } from 'ws';
-import type { SessionEvent } from '../../../packages/contracts/index.ts';
-import { metrics } from '../core/metrics.ts';
-import { EVENT_SCHEMA_VERSION, sessionManager } from '../core/session.ts';
+import { sessionManager } from '../core/session.ts';
 
-function extractSessionId(rawUrl: string | undefined): string | null {
-  if (!rawUrl) return null;
-  try {
-    const parsed = new URL(rawUrl, 'http://localhost');
-    const match = parsed.pathname.match(/^\/session\/([^/]+)$/);
-    if (match) return decodeURIComponent(match[1]);
-    return parsed.searchParams.get('sessionId');
-  } catch {
-    return null;
-  }
-}
-
-function extractSinceTs(rawUrl: string | undefined): number {
-  if (!rawUrl) return 0;
-  try {
-    const parsed = new URL(rawUrl, 'http://localhost');
-    const raw = Number(parsed.searchParams.get('since') ?? 0);
-    return Number.isFinite(raw) ? raw : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function sendSafe(ws: WebSocket, payload: unknown): void {
-  if (ws.readyState === ws.OPEN) {
-    ws.send(JSON.stringify(payload));
-  }
-}
+const MAX_FRAME_BYTES = 64 * 1024;
+const ALLOWED_CLIENT_EVENTS = new Set(['hello', 'audio_input', 'speech_start', 'speech_end', 'end', 'ping']);
 
 /**
- * Session WS spine:
- * - Supports both legacy /ws/recall and contract path /session/:id
- * - Replays missed SessionEvent frames when ?since=<ts> is provided
- * - Broadcasts live SessionEvent frames (ingest, line_state, word_timings, audio, ink, hint)
+ * Hardened WebSocket handler for recall sessions (WP3).
+ * - Rejects forged { t, payload } frames so clients can never inject ink/line_state events.
+ * - Supports both /session/:id and /ws/recall?sessionId=...
+ * - Enforces 64 kB per-frame cap.
  */
 export function attachRecallWebSocket(wss: WebSocketServer): void {
-  wss.on('connection', (ws, req) => {
-    metrics.recordWsConnect();
-    const sessionId = extractSessionId(req.url);
-    const sinceTs = extractSinceTs(req.url);
-
-    sendSafe(ws, {
-      type: 'ready',
-      v: EVENT_SCHEMA_VERSION,
-      sessionId,
-      ts: Date.now(),
-    });
+  wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    const pathMatch = url.pathname.match(/^\/session\/([^/]+)$/);
+    const sessionId =
+      pathMatch?.[1] ?? url.searchParams.get('sessionId') ?? url.searchParams.get('session') ?? '';
+    const sinceRaw = url.searchParams.get('since');
+    const sinceTs = sinceRaw ? Number(sinceRaw) : undefined;
 
     if (!sessionId) {
-      ws.on('close', () => metrics.recordWsDrop());
+      ws.send(JSON.stringify({ event: 'ready', ts: Date.now() }));
+      ws.on('message', (raw) => {
+        if (Buffer.byteLength(raw.toString()) > MAX_FRAME_BYTES) {
+          ws.send(JSON.stringify({ event: 'error', code: 'FRAME_TOO_LARGE', message: 'Frame exceeds 64 kB' }));
+          return;
+        }
+        try {
+          const msg = JSON.parse(raw.toString()) as { event?: string; t?: string };
+          if (msg.t && !msg.event) {
+            ws.send(JSON.stringify({ event: 'error', code: 'FORGED_EVENT', message: 'Clients cannot emit session events.' }));
+            return;
+          }
+          if (msg.event === 'ping') {
+            ws.send(JSON.stringify({ event: 'pong', ts: Date.now() }));
+            return;
+          }
+          if (!msg.event || !ALLOWED_CLIENT_EVENTS.has(msg.event)) {
+            ws.send(JSON.stringify({ event: 'error', code: 'INVALID_EVENT', message: 'Unsupported client frame.' }));
+          }
+        } catch {
+          ws.send(JSON.stringify({ event: 'error', code: 'INVALID_JSON', message: 'Invalid JSON frame.' }));
+        }
+      });
       return;
     }
 
-    const missed = sessionManager.eventsSince(sessionId, sinceTs);
-    for (const ev of missed) {
-      sendSafe(ws, ev);
+    const session = sessionManager.get(sessionId);
+    if (!session) {
+      ws.close(4404, 'Unknown session');
+      return;
     }
 
-    const unsubscribe = sessionManager.subscribe(sessionId, (event: SessionEvent) => {
-      sendSafe(ws, event);
+    ws.send(JSON.stringify({ event: 'ready', sessionId, ts: Date.now() }));
+
+    // Replay prior server-generated events after `since` (default: all).
+    const history = sessionManager.eventsSince(sessionId, Number.isFinite(sinceTs) ? sinceTs : -1);
+    for (const event of history) {
+      ws.send(JSON.stringify(event));
+    }
+
+    const unsubscribe = sessionManager.subscribe(sessionId, (event) => {
+      if (ws.readyState === ws.OPEN) {
+        ws.send(JSON.stringify(event));
+      }
     });
 
-    ws.on('message', (data) => {
+    ws.on('message', (raw) => {
+      if (Buffer.byteLength(raw.toString()) > MAX_FRAME_BYTES) {
+        ws.send(JSON.stringify({ event: 'error', code: 'FRAME_TOO_LARGE', message: 'Frame exceeds 64 kB' }));
+        return;
+      }
       try {
-        const msg = JSON.parse(data.toString('utf8')) as {
-          t?: SessionEvent['t'];
-          payload?: Record<string, unknown>;
-        };
-        if (msg.t && msg.payload && typeof msg.payload === 'object') {
-          sessionManager.emit(sessionId, msg.t, msg.payload);
+        const msg = JSON.parse(raw.toString()) as { event?: string; t?: string; payload?: unknown };
+        // Explicitly reject forged session events from untrusted clients.
+        if (msg.t && !msg.event) {
+          ws.send(
+            JSON.stringify({
+              event: 'error',
+              code: 'FORGED_EVENT',
+              message: 'Clients cannot emit ink, line_state, or word_timings events.',
+            }),
+          );
+          return;
+        }
+        if (msg.event === 'ping') {
+          ws.send(JSON.stringify({ event: 'pong', ts: Date.now() }));
+          return;
+        }
+        if (!msg.event || !ALLOWED_CLIENT_EVENTS.has(msg.event)) {
+          ws.send(JSON.stringify({ event: 'error', code: 'INVALID_EVENT', message: 'Unsupported client frame.' }));
         }
       } catch {
-        sendSafe(ws, {
-          type: 'error',
-          error: 'Malformed SessionEvent JSON frame',
-          ts: Date.now(),
-        });
+        ws.send(JSON.stringify({ event: 'error', code: 'INVALID_JSON', message: 'Invalid JSON frame.' }));
       }
     });
 
     ws.on('close', () => {
       unsubscribe();
-      metrics.recordWsDrop();
     });
   });
 }

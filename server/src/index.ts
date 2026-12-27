@@ -27,6 +27,7 @@ import { handleContradictions } from './routes/contradictions.ts';
 import { handleClassify } from './routes/classify.ts';
 import { handleGetBenchmark } from './routes/benchmark.ts';
 import { handlePreread } from './routes/preread.ts';
+import { handleStt } from './routes/stt.ts';
 import { attachRecallWebSocket } from './ws/recall.ts';
 
 const START_TIME = Date.now();
@@ -145,6 +146,7 @@ export function createAppServer(): http.Server {
     if (rawUrl.startsWith('/api/classify') && method === 'POST') return handleClassify(req, res);
     if (rawUrl.startsWith('/api/benchmark') && method === 'GET') return handleGetBenchmark(req, res);
     if (rawUrl.startsWith('/api/preread') && method === 'POST') return handlePreread(req, res);
+    if (rawUrl.startsWith('/api/stt') && method === 'POST') return handleStt(req, res);
     if (rawUrl.startsWith('/api/hint') && method === 'POST') return handleHint(req, res);
     if (rawUrl.startsWith('/api/overrules') && method === 'GET') return handleGetOverrules(req, res);
     if (rawUrl.startsWith('/api/overrules') && method === 'POST') return handlePostOverrule(req, res);
@@ -173,8 +175,18 @@ export function createAppServer(): http.Server {
     sendJson(res, 404, { error: 'not found' });
   });
 
-  const wss = new WebSocketServer({ server, path: '/ws/recall' });
+  const wss = new WebSocketServer({ noServer: true });
   attachRecallWebSocket(wss);
+  server.on('upgrade', (req, socket, head) => {
+    const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
+    if (pathname === '/ws/recall' || /^\/session\/[^/]+$/.test(pathname)) {
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        wss.emit('connection', ws, req);
+      });
+      return;
+    }
+    socket.destroy();
+  });
   return server;
 }
 
