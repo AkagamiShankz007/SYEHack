@@ -137,6 +137,7 @@ export function Episodes({ onGoToReturn }: { onGoToReturn?: () => void }) {
               <option value={1}>1 chapter/day</option>
               <option value={2}>2 chapters/day</option>
               <option value={3}>3 chapters/day</option>
+              <option value={5}>5 chapters/day</option>
             </select>
           </label>
         </div>

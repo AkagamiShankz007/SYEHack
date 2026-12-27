@@ -43,6 +43,7 @@ export function Home() {
   const [toast, setToast] = useState<string | null>(null);
   const [habit, setHabit] = useState<HabitState | null>(null);
   const [shelfBooks, setShelfBooks] = useState<ShelfBook[]>([]);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
   const switched = switchLanguageAndVoice(lang);
   const t = switched.strings;
@@ -319,7 +320,21 @@ export function Home() {
         </div>
       </Card>
 
-      <CameraViewfinder onCaptured={() => void refreshShelf()} />
+      <Card title="Photo OCR & Live Scan">
+        <p style={{ margin: '0 0 10px', fontSize: 'var(--kb-text-caption)', color: 'var(--kb-text-muted)' }}>
+          Scan physical book pages with Sarvam Document AI (Vision).
+        </p>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <Button onClick={() => setCameraOpen(true)}>Photo OCR</Button>
+          <Button variant="secondary" onClick={() => setCameraOpen(true)}>Live scan</Button>
+        </div>
+      </Card>
+
+      <CameraViewfinder
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCaptured={() => void refreshShelf()}
+      />
 
       <Card title={t.intakeKindleTitle}>
         <p style={{ margin: '0 0 0.5rem', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
@@ -360,8 +375,17 @@ export function Home() {
         </p>
       </Card>
 
-      <Card title={t.shelfTitle}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kb-space-2)' }}>
+      <Card title="Public-Domain & Ingested Shelf">
+        <p className="kb-mono" style={{ margin: '-6px 0 10px', fontSize: '10px', color: 'var(--kb-text-muted)' }}>
+          Auto-refreshed after ingest &amp; capture
+        </p>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: '8px',
+          }}
+        >
           {shelfBooks.length === 0 ? (
             <div
               style={{

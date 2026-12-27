@@ -1,10 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { HintResult, MarkResult } from '../../../packages/contracts/index.ts';
 import { FIXTURE_BOOK_ID, FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
-import { Button, Card, HonestState } from '../components/kit/index.tsx';
 import { HesitationHeatmap, type HeatmapSegment } from '../components/HesitationHeatmap.tsx';
-import { HintOverlay } from '../components/marking/index.ts';
-import { ReturningPage } from '../components/ReturningPage.tsx';
+import { Button, Card, HonestState } from '../components/kit/index.tsx';
+import {
+  ContradictionCard,
+  DistortionReplay,
+  EvidenceChip,
+  HintOverlay,
+  MarkBadge,
+  OverrulePanel,
+  type ContradictionItem,
+  type DistortionReplayProps,
+} from '../components/marking/index.ts';
 import { getActiveBook } from '../lib/activeBook.ts';
 import { API_BASE } from '../lib/apiBase.ts';
 import { getDeviceId } from '../lib/deviceId.ts';
@@ -12,11 +20,6 @@ import { enqueueOfflineItem } from '../lib/offlineQueue.ts';
 
 const WINDOW_SIZE = 10;
 
-/**
- * F12 Returning Page screen — blank -> speak -> ink canvas mounting Chiranth's
- * <ReturningPage /> (badges, evidence chips, overrule panel), <HintOverlay />,
- * and Akhilesh's <HesitationHeatmap /> (F16).
- */
 export function Recall() {
   const active = getActiveBook();
   const bookId = active?.bookId ?? FIXTURE_BOOK_ID;
@@ -25,12 +28,17 @@ export function Recall() {
   const lines = allLines.slice(windowStart, windowStart + WINDOW_SIZE);
   const sessionId = `${getDeviceId()}-${bookId}`;
 
-  const [blanked, setBlanked] = useState(true);
+  const [targetIdx, setTargetIdx] = useState(0);
+  const targetLine = lines[targetIdx] ?? lines[0];
+
   const [answer, setAnswer] = useState('');
   const [status, setStatus] = useState<'idle' | 'marking' | 'done' | 'offline' | 'error'>('idle');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [mode, setMode] = useState<string | null>(null);
   const [marks, setMarks] = useState<MarkResult[]>([]);
   const [hint, setHint] = useState<HintResult | null>(null);
+  const [distortion, setDistortion] = useState<DistortionReplayProps | null>(null);
+  const [contradictions, setContradictions] = useState<ContradictionItem[]>([]);
   const [heatmap, setHeatmap] = useState<{
     pauseRatio: number;
     fillerRate: number;
@@ -39,8 +47,23 @@ export function Recall() {
     segments: HeatmapSegment[];
   }>({ pauseRatio: 0, fillerRate: 0, dropRate: 0, hesit: 0, segments: [] });
 
+  useEffect(() => {
+    fetch(`${API_BASE}/api/contradictions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bookId }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { contradictions?: ContradictionItem[] } | null) => {
+        if (data?.contradictions) setContradictions(data.contradictions);
+      })
+      .catch(() => {
+        // Keep empty list when backend offline.
+      });
+  }, [bookId]);
+
   async function submitRecall() {
-    if (!answer.trim()) return;
+    if (!answer.trim() || lines.length === 0) return;
     setStatus('marking');
     setStatusMsg(null);
     const payload = {
@@ -52,7 +75,7 @@ export function Recall() {
     try {
       const res = await fetch(`${API_BASE}/api/mark`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-lane': 'demo' },
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
@@ -61,13 +84,13 @@ export function Recall() {
         setStatusMsg(err.error ?? `Mark endpoint returned HTTP ${res.status}`);
         return;
       }
-      const data = (await res.json()) as { results?: MarkResult[] };
+      const data = (await res.json()) as { results?: MarkResult[]; mode?: string };
       const results = data.results ?? [];
+      setMode(data.mode ?? null);
       setMarks((prev) => {
         const byId = new Map(prev.map((m) => [m.lineId, m]));
         for (const next of results) {
           const existing = byId.get(next.lineId);
-          // Keep already-inked lines revealed as the reader recalls one line at a time.
           if (existing?.label === 'ink') continue;
           byId.set(next.lineId, next);
         }
@@ -75,32 +98,58 @@ export function Recall() {
       });
       setStatus('done');
 
-      // Lightweight client pause/filler estimate for typed demo input.
+      // Update client waveform estimate from spoken/typed transcript.
       const words = answer.trim().split(/\s+/).filter(Boolean);
       const segments: HeatmapSegment[] = words.map((word) => {
         const isFiller = /^(um|uh|er|hmm|like|matlab)$/i.test(word);
-        return { word, gapBeforeMs: 120, isLongPause: false, isFiller, intensity: isFiller ? 0.6 : 0.05 };
+        return {
+          word,
+          gapBeforeMs: isFiller ? 420 : 120,
+          isLongPause: isFiller,
+          isFiller,
+          intensity: isFiller ? 0.85 : 0.35,
+        };
       });
       const fillerRate = words.length > 0 ? segments.filter((s) => s.isFiller).length / words.length : 0;
-      setHeatmap({ pauseRatio: 0, fillerRate, dropRate: 0, hesit: Math.round(fillerRate * 250) / 1000, segments });
+      const pauseRatio = words.length > 0 ? segments.filter((s) => s.isLongPause).length / words.length : 0;
+      setHeatmap({
+        pauseRatio,
+        fillerRate,
+        dropRate: 0,
+        hesit: Math.round((pauseRatio * 0.5 + fillerRate * 0.25) * 1000) / 1000,
+        segments,
+      });
+
+      // Classify distortion for the target line.
+      if (targetLine) {
+        fetch(`${API_BASE}/api/classify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bookSays: targetLine.text, youSaid: answer.trim() }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d: DistortionReplayProps | null) => {
+            if (d) setDistortion(d);
+          })
+          .catch(() => {});
+      }
     } catch {
       enqueueOfflineItem('/api/mark', payload);
       setStatus('offline');
-      setStatusMsg('Offline — recall queued in IndexedDB/local queue for replay on reconnect.');
+      setStatusMsg('Offline — recall queued locally for replay on reconnect.');
     }
   }
 
   async function requestHint() {
-    const first = lines[0];
-    if (!first) return;
+    if (!targetLine) return;
     try {
       const res = await fetch(`${API_BASE}/api/hint`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          lineId: first.id,
+          lineId: targetLine.id,
           bookId,
-          text: first.text,
+          text: targetLine.text,
           stallMs: 5200,
           sessionId,
         }),
@@ -108,6 +157,9 @@ export function Recall() {
       if (res.ok) {
         const data = (await res.json()) as HintResult;
         setHint(data);
+      } else {
+        setStatus('error');
+        setStatusMsg(`Hint endpoint returned HTTP ${res.status}`);
       }
     } catch {
       setStatus('offline');
@@ -117,22 +169,45 @@ export function Recall() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kb-space-4)' }}>
-      <Card title="Returning page — close & recall (F12)">
-        <p style={{ marginTop: 0, fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+      <Card title="Returning page — close & recall">
+        <p className="kb-mono" style={{ marginTop: 0, fontSize: 'var(--kb-text-mono)', color: 'var(--kb-text-muted)' }}>
           {active ? active.title : 'Fixture Book'} · Lines {windowStart + 1}–{Math.min(allLines.length, windowStart + WINDOW_SIZE)} of {allLines.length}
         </p>
+
+        <label style={{ display: 'block', fontSize: 'var(--kb-text-caption)', color: 'var(--kb-text-secondary)', marginBottom: '10px' }}>
+          Target line
+          <select
+            value={targetIdx}
+            onChange={(e) => setTargetIdx(Number(e.target.value))}
+            aria-label="Select target line"
+            style={{ width: '100%', marginTop: '4px', display: 'block' }}
+          >
+            {lines.map((line, idx) => (
+              <option key={line.id} value={idx}>
+                Line {line.ordinal} ({line.chapter})
+              </option>
+            ))}
+          </select>
+        </label>
+
         {allLines.length > WINDOW_SIZE ? (
-          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.6rem' }}>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
             <Button
               variant="secondary"
-              onClick={() => setWindowStart((s) => Math.max(0, s - WINDOW_SIZE))}
+              onClick={() => {
+                setWindowStart((s) => Math.max(0, s - WINDOW_SIZE));
+                setTargetIdx(0);
+              }}
               disabled={windowStart === 0}
             >
               Prev {WINDOW_SIZE}
             </Button>
             <Button
               variant="secondary"
-              onClick={() => setWindowStart((s) => (s + WINDOW_SIZE < allLines.length ? s + WINDOW_SIZE : s))}
+              onClick={() => {
+                setWindowStart((s) => (s + WINDOW_SIZE < allLines.length ? s + WINDOW_SIZE : s));
+                setTargetIdx(0);
+              }}
               disabled={windowStart + WINDOW_SIZE >= allLines.length}
             >
               Next {WINDOW_SIZE}
@@ -140,58 +215,94 @@ export function Recall() {
           </div>
         ) : null}
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '0.75rem' }}>
+        {/* Target lines: ink = revealed, amber = revealed with badge, unmatched = NEVER rendered in DOM */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
           {lines.map((line) => {
             const mark = marks.find((m) => m.lineId === line.id);
             const isInked = mark?.label === 'ink';
             const isAmber = mark?.label === 'amber';
-            const shouldBlur = blanked && !isInked && !isAmber;
+            const revealed = isInked || isAmber;
+
             return (
               <div
                 key={line.id}
                 style={{
-                  padding: '0.4rem 0.6rem',
+                  padding: '10px 12px',
                   borderRadius: 'var(--kb-radius)',
-                  border: isAmber
-                    ? '1px solid rgba(180,83,9,0.45)'
-                    : '1px solid var(--kb-border)',
+                  border: `1px solid ${
+                    isInked
+                      ? 'rgba(127, 168, 255, 0.45)'
+                      : isAmber
+                        ? 'rgba(255, 176, 32, 0.45)'
+                        : 'var(--kb-border-subtle)'
+                  }`,
                   background: isInked
-                    ? 'rgba(0,0,0,0.04)'
+                    ? 'var(--kb-recall-ink-bg)'
                     : isAmber
-                      ? 'rgba(180,83,9,0.09)'
-                      : 'transparent',
-                  fontFamily: 'var(--kb-font-serif)',
+                      ? 'var(--kb-recall-amber-bg)'
+                      : 'var(--kb-bg-raised)',
                 }}
               >
-                <div
-                  style={{
-                    color: shouldBlur
-                      ? 'transparent'
-                      : isAmber
-                        ? 'rgb(146, 64, 14)'
-                        : 'var(--kb-ink)',
-                    textShadow: shouldBlur ? '0 0 10px rgba(30,26,22,0.45)' : 'none',
-                    filter: shouldBlur ? 'blur(4px)' : 'none',
-                    userSelect: shouldBlur ? 'none' : 'auto',
-                  }}
-                >
-                  {line.text}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', gap: '8px' }}>
+                  <span className="kb-mono" style={{ fontSize: '10px', color: 'var(--kb-text-muted)' }}>
+                    LINE {line.ordinal}
+                  </span>
+                  {mark ? <MarkBadge label={mark.label} prob={mark.prob} latencyMs={mark.latencyMs} /> : null}
                 </div>
-                {mark && (isInked || isAmber) ? (
-                  <div style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)', marginTop: '0.25rem' }}>
-                    {isInked ? 'ink' : 'amber (close)'} · p={mark.prob.toFixed(2)}
-                  </div>
+
+                {revealed ? (
+                  <p style={{ margin: 0, fontFamily: 'var(--kb-font-serif)', fontSize: 'var(--kb-text-quote)', color: 'var(--kb-text-primary)' }}>
+                    {line.text}
+                  </p>
+                ) : (
+                  <div
+                    role="img"
+                    aria-label={`Line ${line.ordinal} hidden until recalled`}
+                    className="kb-redacted-line"
+                  />
+                )}
+
+                {mark ? (
+                  <>
+                    <EvidenceChip evidence={mark.evidence} label={mark.label} prob={mark.prob} />
+                    <OverrulePanel
+                      bookId={bookId}
+                      lineId={mark.lineId}
+                      originalProb={mark.prob}
+                      originalLabel={mark.label}
+                    />
+                  </>
                 ) : null}
               </div>
             );
           })}
         </div>
 
+        {/* Presets */}
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+          <Button variant="secondary" onClick={() => targetLine && setAnswer(targetLine.text)}>
+            Exact
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              if (!targetLine) return;
+              const words = targetLine.text.split(/\s+/);
+              setAnswer(words.slice(0, Math.max(3, Math.floor(words.length * 0.78))).join(' '));
+            }}
+          >
+            Partial
+          </Button>
+          <Button variant="secondary" onClick={() => setAnswer('unrelated answer about ocean currents')}>
+            Wrong
+          </Button>
+        </div>
+
         <label
           htmlFor="kb-recall-input"
-          style={{ display: 'block', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)', marginBottom: '0.25rem' }}
+          style={{ display: 'block', fontSize: 'var(--kb-text-caption)', color: 'var(--kb-text-secondary)', marginBottom: '4px' }}
         >
-          Speak or type what you remember
+          What you recalled (spoken or typed)
         </label>
         <textarea
           id="kb-recall-input"
@@ -200,48 +311,49 @@ export function Recall() {
           value={answer}
           onChange={(e) => setAnswer(e.target.value)}
           placeholder="Tell the passage back in your own words..."
-          style={{
-            width: '100%',
-            padding: '0.6rem',
-            borderRadius: 'var(--kb-radius)',
-            border: '1px solid var(--kb-border)',
-            background: 'var(--kb-paper)',
-            color: 'var(--kb-ink)',
-            boxSizing: 'border-box',
-          }}
+          style={{ width: '100%' }}
         />
 
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
           <Button onClick={() => void submitRecall()} disabled={!answer.trim() || status === 'marking'}>
-            Check recall
-          </Button>
-          <Button variant="secondary" onClick={() => setBlanked((b) => !b)}>
-            {blanked ? 'Peek lines' : 'Blank lines'}
+            {status === 'marking' ? 'Scoring…' : 'Check recall'}
           </Button>
           <Button variant="secondary" onClick={() => void requestHint()}>
-            Need a hint (5 s stall)
+            Stall hint (≥5 s)
+          </Button>
+          <Button
+            variant="secondary"
+            disabled
+            title="Live microphone STT requires SARVAM_API_KEY + WS audio stream"
+            aria-label="Microphone recall (requires live Saaras STT)"
+          >
+            Mic
           </Button>
         </div>
 
-        {status === 'marking' && <div style={{ marginTop: '0.5rem' }}><HonestState status="loading" message="Scoring recall..." /></div>}
-        {(status === 'offline' || status === 'error') && statusMsg && (
-          <div style={{ marginTop: '0.5rem' }}>
+        {status === 'marking' ? (
+          <div style={{ marginTop: '10px' }}>
+            <HonestState status="loading" message="Scoring recall against book lines..." />
+          </div>
+        ) : null}
+        {(status === 'offline' || status === 'error') && statusMsg ? (
+          <div style={{ marginTop: '10px' }}>
             <HonestState status={status === 'offline' ? 'offline' : 'error'} message={statusMsg} />
           </div>
-        )}
+        ) : null}
       </Card>
 
-      {hint ? (
-        <HintOverlay
-          hint={hint}
-          onDismiss={() => setHint(null)}
-        />
-      ) : null}
+      {hint ? <HintOverlay hint={hint} onDismiss={() => setHint(null)} /> : null}
 
       <HesitationHeatmap {...heatmap} />
 
-      {/* Chiranth's mounted <MarkBadge>, <EvidenceChip>, and <OverrulePanel> slot */}
-      <ReturningPage />
+      {distortion ? <DistortionReplay {...distortion} /> : null}
+
+      <ContradictionCard items={contradictions} />
+
+      <p className="kb-mono" style={{ margin: 0, textAlign: 'center', fontSize: 'var(--kb-text-mono)', color: 'var(--kb-text-muted)' }}>
+        mode: {mode ?? 'not yet scored'} · thresholds: 0.750 amber / 0.850 ink / 0.900 finish
+      </p>
     </div>
   );
 }

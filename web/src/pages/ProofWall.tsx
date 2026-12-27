@@ -48,10 +48,15 @@ export function ProofWall() {
           />
         ) : (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--kb-space-3)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--kb-space-3)', flexWrap: 'wrap', gap: '8px' }}>
               <span className="kb-badge">
                 {report.passed}/{report.total} passed · {report.failed} failed
               </span>
+              {report.failed === 0 && report.cases.every((c) => c.label !== 'ink') ? (
+                <span className="kb-badge" style={{ color: 'var(--kb-accent-primary)', borderColor: 'rgba(198,255,61,0.4)' }}>
+                  0 false ink
+                </span>
+              ) : null}
               <Button variant="secondary" onClick={() => void runWall()}>
                 Re-run 24 cases
               </Button>

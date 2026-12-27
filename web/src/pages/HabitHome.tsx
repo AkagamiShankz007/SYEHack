@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { HabitState } from '../../../packages/contracts/index.ts';
 import { FIXTURE_HABIT_STATE } from '../../../packages/fixtures/index.ts';
 import { Button, Card, HonestState, ProgressRing, StreakFlame } from '../components/kit/index.tsx';
+import { CompetenceMeter } from '../components/marking/index.ts';
 import { apiFetch } from '../lib/api.ts';
 import { getDeviceId } from '../lib/deviceId.ts';
 
@@ -122,6 +123,8 @@ export function HabitHome({ onGoToEpisode }: { onGoToEpisode?: () => void }) {
           </p>
         ) : null}
       </Card>
+
+      <CompetenceMeter predictedPct={null} actualPct={null} />
     </div>
   );
 }

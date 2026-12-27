@@ -125,8 +125,8 @@ export function Ops() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '0.6rem', fontSize: 'var(--kb-text-sm)' }}>
               <div>Ingests: <strong>{metrics.ingestCount}</strong> ({metrics.ingestErrors} err)</div>
               <div>Marks: <strong>{metrics.markRequests}</strong> ({metrics.markErrors} err)</div>
-              <div>Queue depth: <strong>{metrics.queueDepth}</strong></div>
-              <div>In-flight: <strong>{metrics.inFlightMarks}</strong></div>
+              <div>Queue depth: <strong className="kb-mono">{metrics.queueDepth}</strong></div>
+              <div>In-flight: <strong className="kb-mono">{metrics.inFlightMarks}</strong> <span style={{ fontSize: '10px', color: 'var(--kb-text-muted)' }}>(≤ 3 in flight)</span></div>
               <div>Sessions: <strong>{metrics.sessionCount}</strong></div>
               <div>WS drops: <strong>{metrics.wsDrops}</strong></div>
               <div>Cost: <strong>€{metrics.estimatedEuroPerMin.toFixed(4)}/min</strong></div>
