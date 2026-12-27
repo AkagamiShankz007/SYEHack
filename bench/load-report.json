@@ -1,0 +1,14 @@
+{
+  "totalSessions": 15,
+  "demoSessions": 3,
+  "normalSessions": 12,
+  "maxConcurrencyObserved": 3,
+  "maxConcurrencyAllowed": 3,
+  "demoAvgWaitMs": 31.99,
+  "normalAvgWaitMs": 71.64,
+  "demoP95WaitMs": 32.05,
+  "normalP95WaitMs": 126.37,
+  "demoPrioritized": true,
+  "totalDurationMs": 158.88,
+  "measuredAt": "2026-12-27T11:04:19.418Z"
+}

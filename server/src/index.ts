@@ -4,6 +4,12 @@ import { WebSocketServer } from 'ws';
 import { handleIngest } from './routes/ingest.ts';
 import { handleIngest as handleIntake } from './routes/intake.ts';
 import { handleCapturePhoto, handleLiveCapture } from './routes/camera.ts';
+import { handleTranslate } from './routes/translate.ts';
+import { handleReturning } from './routes/returning.ts';
+import { handleReplay } from './routes/replay.ts';
+import { handleWeeklyReport } from './routes/weeklyReport.ts';
+import { handleRoom } from './routes/room.ts';
+import { handleExport } from './routes/export.ts';
 import { handleCreateSession, handleGetMetrics, handleGetSession } from './routes/session.ts';
 import { handleGenerate } from './routes/generate.ts';
 import { handleAudio } from './routes/audio.ts';
@@ -54,6 +60,12 @@ export function createAppServer(): http.Server {
     if (url.startsWith('/api/intake')) return handleIntake(req, res);
     if (url.startsWith('/api/capture/photo')) return handleCapturePhoto(req, res);
     if (url.startsWith('/api/capture/live')) return handleLiveCapture(req, res);
+    if (url.startsWith('/api/translate')) return handleTranslate(req, res);
+    if (url.startsWith('/api/returning')) return handleReturning(req, res);
+    if (url.startsWith('/api/replay')) return handleReplay(req, res);
+    if (url.startsWith('/api/report/weekly')) return handleWeeklyReport(req, res);
+    if (url.startsWith('/api/room')) return handleRoom(req, res);
+    if (url.startsWith('/api/export/')) return handleExport(req, res);
     if (url === '/api/session' && method === 'POST') return handleCreateSession(req, res);
     if (url.startsWith('/api/session/') && method === 'GET') {
       const id = new URL(url, 'http://localhost').pathname.split('/')[3] ?? '';

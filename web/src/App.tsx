@@ -4,10 +4,12 @@ import { Button, Card } from './components/kit/index.tsx';
 import { Episodes } from './pages/Episodes.tsx';
 import { HabitHome } from './pages/HabitHome.tsx';
 import { Home } from './pages/Home.tsx';
+import { Ops } from './pages/Ops.tsx';
 import { ProofWall } from './pages/ProofWall.tsx';
 import { Read } from './pages/Read.tsx';
 import { Recall } from './pages/Recall.tsx';
 import { Review } from './pages/Review.tsx';
+import { Settings } from './pages/Settings.tsx';
 import { ShareCompare } from './pages/ShareCompare.tsx';
 
 export type RouteId =
@@ -74,8 +76,8 @@ export function App() {
         {route === 'episodes' && <Episodes onGoToReturn={() => setRoute('recall')} />}
         {route === 'progress' && <Review />}
         {route === 'share' && <ShareCompare />}
-        {route === 'settings' && <Card title="Settings">8-language UI, voices, Hinglish toggle, offline downloads.</Card>}
-        {route === 'ops' && <Card title="Ops Dashboard">Latency p50/p95/p99, €/min, queue depth, WS drops.</Card>}
+        {route === 'settings' && <Settings />}
+        {route === 'ops' && <Ops />}
         {route === 'benchmark' && <Card title="Benchmark & Calibration">κ, ECE, false-amber / false-ink (Dec 29 harness).</Card>}
       </main>
     </div>
