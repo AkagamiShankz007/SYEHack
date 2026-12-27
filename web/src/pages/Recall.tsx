@@ -151,7 +151,8 @@ export function Recall() {
                       : 'transparent',
                   fontFamily: 'var(--kb-font-serif)',
                   color: blanked && !isInked ? 'transparent' : 'var(--kb-ink)',
-                  textShadow: blanked && !isInked ? '0 0 8px rgba(30,26,22,0.35)' : 'none',
+                  textShadow: blanked && !isInked ? '0 0 10px rgba(30,26,22,0.45)' : 'none',
+                  filter: blanked && !isInked ? 'blur(4px)' : 'none',
                   userSelect: blanked && !isInked ? 'none' : 'auto',
                 }}
               >

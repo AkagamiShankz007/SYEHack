@@ -47,6 +47,18 @@ export function Home() {
   const switched = switchLanguageAndVoice(lang);
   const t = switched.strings;
 
+  async function refreshShelf() {
+    try {
+      const res = await fetch(`${API_BASE}/api/intake/books`);
+      if (res.ok) {
+        const data = (await res.json()) as { books?: ShelfBook[] };
+        if (data.books) setShelfBooks(data.books);
+      }
+    } catch {
+      // Keep existing shelf list when offline.
+    }
+  }
+
   useEffect(() => {
     let active = true;
     const deviceId = getDeviceId();
@@ -104,6 +116,7 @@ export function Home() {
         });
       }
       setStatus('ready');
+      void refreshShelf();
       showToast(`${t.statusReady}: ${data.lineCount ?? 0} ${t.linesLabel}`);
     } catch {
       setStatus('offline');
@@ -306,7 +319,7 @@ export function Home() {
         </div>
       </Card>
 
-      <CameraViewfinder />
+      <CameraViewfinder onCaptured={() => void refreshShelf()} />
 
       <Card title={t.intakeKindleTitle}>
         <p style={{ margin: '0 0 0.5rem', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>

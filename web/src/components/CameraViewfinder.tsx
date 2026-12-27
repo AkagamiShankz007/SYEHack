@@ -19,7 +19,7 @@ interface CaptureResult {
  * F7 Camera OCR UI — uploads a book page photograph to Sarvam Document AI (Vision)
  * and segments the extracted text into lossless lines.
  */
-export function CameraViewfinder() {
+export function CameraViewfinder({ onCaptured }: { onCaptured?: () => void } = {}) {
   const [status, setStatus] = useState<'idle' | 'capturing' | 'ready' | 'error'>('idle');
   const [result, setResult] = useState<CaptureResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +67,7 @@ export function CameraViewfinder() {
         });
       }
       setStatus('ready');
+      onCaptured?.();
       showToast(`${data.lineCount} lines extracted — open Reader tab`);
     } catch (err) {
       setStatus('error');
