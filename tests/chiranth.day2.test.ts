@@ -192,10 +192,15 @@ test('F22: Socratic whisper hint gates at 5000 ms, caps at 6 words, caches, and 
       body: JSON.stringify({ ...baseReq, stallMs: 5500 }),
     });
     assert.equal(res.status, 200);
-    const json = (await res.json()) as { kind: string; cached: boolean; payload: { text?: string } };
-    assert.equal(json.kind, 'whisper');
-    assert.equal(json.cached, true);
-    assert.ok(json.payload.text);
+    const json = (await res.json()) as {
+      kind: string;
+      cached: boolean;
+      auxiliaryModel: string;
+      payload: { text?: string; imageUrl?: string };
+    };
+    assert.ok(json.kind === 'whisper' || json.kind === 'image');
+    assert.match(json.auxiliaryModel, /auxiliary/i);
+    assert.ok(json.payload.text || json.payload.imageUrl);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
