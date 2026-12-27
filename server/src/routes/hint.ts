@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { getWhisperHint, validateHintRequest } from '../core/whisperHint.ts';
+import { resolveVisualHint } from '../core/visualHint.ts';
+import { validateHintRequest } from '../core/whisperHint.ts';
 
 function readJsonBody(req: IncomingMessage): Promise<unknown> {
   return new Promise((resolve, reject) => {
@@ -42,6 +43,6 @@ export async function handleHint(req: IncomingMessage, res: ServerResponse): Pro
     return;
   }
 
-  const result = getWhisperHint(parsed.value);
+  const result = await resolveVisualHint(parsed.value);
   sendJson(res, 200, result);
 }

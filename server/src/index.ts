@@ -14,6 +14,8 @@ import { handleGetRedteam, handlePostShareCard } from './routes/share.ts';
 import { handleMark } from './routes/mark.ts';
 import { handleHint } from './routes/hint.ts';
 import { handleGetOverrules, handlePostOverrule } from './routes/overrule.ts';
+import { handleFsrsRefresh } from './routes/fsrs.ts';
+import { handleContradictions } from './routes/contradictions.ts';
 import { attachRecallWebSocket } from './ws/recall.ts';
 
 export function createAppServer(): http.Server {
@@ -40,6 +42,8 @@ export function createAppServer(): http.Server {
     if (url.startsWith('/api/share/card') && method === 'POST') return handlePostShareCard(req, res);
     if (url.startsWith('/api/redteam') && method === 'GET') return handleGetRedteam(req, res);
     if (url.startsWith('/api/mark') && method === 'POST') return handleMark(req, res);
+    if (url.startsWith('/api/fsrs/refresh') && method === 'POST') return handleFsrsRefresh(req, res);
+    if (url.startsWith('/api/contradictions') && method === 'POST') return handleContradictions(req, res);
     if (url.startsWith('/api/hint') && method === 'POST') return handleHint(req, res);
     if (url.startsWith('/api/overrules') && method === 'GET') return handleGetOverrules(req, res);
     if (url.startsWith('/api/overrules') && method === 'POST') return handlePostOverrule(req, res);
