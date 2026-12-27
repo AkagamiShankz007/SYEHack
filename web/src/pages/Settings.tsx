@@ -12,7 +12,9 @@ import {
   getOfflineQueue,
 } from '../lib/offlineQueue.ts';
 
+import { getActiveBook } from '../lib/activeBook.ts';
 import { API_BASE } from '../lib/apiBase.ts';
+import { getDeviceId } from '../lib/deviceId.ts';
 
 /**
  * Akhilesh's Settings screen:
@@ -25,6 +27,11 @@ export function Settings() {
   const [lang, setLang] = useState<UiLang>('en');
   const [hinglishOn, setHinglishOn] = useState(false);
   const [queueCount, setQueueCount] = useState(() => getOfflineQueue().length);
+  const [exportSessionId, setExportSessionId] = useState(() => {
+    const active = getActiveBook();
+    return active ? `${getDeviceId()}-${active.bookId}` : '';
+  });
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
@@ -37,6 +44,54 @@ export function Settings() {
     const res = await flushOfflineQueue(API_BASE);
     setQueueCount(res.remaining);
     setStatusMsg(`Synced ${res.flushed} queued item(s); ${res.remaining} remaining.`);
+  }
+
+  function triggerDownload(filename: string, data: unknown) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function downloadSessionExport() {
+    const id = exportSessionId.trim();
+    if (!id) {
+      setExportStatus('Enter a session ID first.');
+      return;
+    }
+    setExportStatus(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/export/${encodeURIComponent(id)}`);
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setExportStatus(err.error ?? `Export returned HTTP ${res.status}.`);
+        return;
+      }
+      const data: unknown = await res.json();
+      triggerDownload(`kitaab-band-${id}.json`, data);
+      showToast('Session JSON downloaded');
+    } catch {
+      setExportStatus('Export server unreachable.');
+    }
+  }
+
+  function downloadActiveBookExport() {
+    const active = getActiveBook();
+    if (!active) {
+      setExportStatus('No active book loaded yet. Open or upload a book on Home first.');
+      return;
+    }
+    setExportStatus(null);
+    triggerDownload(`kitaab-band-${active.bookId}.json`, {
+      exportedAt: new Date().toISOString(),
+      book: active,
+    });
+    showToast(`Downloaded ${active.title}`);
   }
 
   return (
@@ -116,9 +171,44 @@ export function Settings() {
       </Card>
 
       <Card title="Session export (F52)">
-        <p style={{ margin: 0, fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
-          Export any session bundle from <code>GET /api/export/:sessionId</code>.
-        </p>
+        <label
+          htmlFor="kb-export-session-id"
+          style={{ display: 'block', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)', marginBottom: '0.25rem' }}
+        >
+          Session ID
+        </label>
+        <input
+          id="kb-export-session-id"
+          name="exportSessionId"
+          type="text"
+          value={exportSessionId}
+          onChange={(e) => setExportSessionId(e.target.value)}
+          placeholder="sess-..."
+          style={{
+            width: '100%',
+            minHeight: '44px',
+            padding: '0.5rem 0.75rem',
+            borderRadius: 'var(--kb-radius)',
+            border: '1px solid var(--kb-border)',
+            background: 'var(--kb-paper)',
+            color: 'var(--kb-ink)',
+            boxSizing: 'border-box',
+            marginBottom: '0.5rem',
+          }}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <Button onClick={() => void downloadSessionExport()}>
+            Download session JSON
+          </Button>
+          <Button variant="secondary" onClick={downloadActiveBookExport}>
+            Export active book JSON
+          </Button>
+        </div>
+        {exportStatus ? (
+          <div style={{ marginTop: '0.5rem' }}>
+            <HonestState status="error" message={exportStatus} />
+          </div>
+        ) : null}
       </Card>
 
       <Toast message={toast} />
