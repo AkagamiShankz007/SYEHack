@@ -1,5 +1,198 @@
+import { useState } from 'react';
+import type { HintResult, MarkResult } from '../../../packages/contracts/index.ts';
+import { FIXTURE_BOOK_ID, FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
+import { Button, Card, HonestState } from '../components/kit/index.tsx';
+import { HesitationHeatmap, type HeatmapSegment } from '../components/HesitationHeatmap.tsx';
+import { HintOverlay } from '../components/marking/index.ts';
 import { ReturningPage } from '../components/ReturningPage.tsx';
+import { getActiveBook } from '../lib/activeBook.ts';
+import { enqueueOfflineItem } from '../lib/offlineQueue.ts';
 
+const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
+
+/**
+ * F12 Returning Page screen — blank -> speak -> ink canvas mounting Chiranth's
+ * <ReturningPage /> (badges, evidence chips, overrule panel), <HintOverlay />,
+ * and Akhilesh's <HesitationHeatmap /> (F16).
+ */
 export function Recall() {
-  return <ReturningPage />;
+  const active = getActiveBook();
+  const bookId = active?.bookId ?? FIXTURE_BOOK_ID;
+  const lines = (active?.lines ?? FIXTURE_LINES).slice(0, 6);
+
+  const [blanked, setBlanked] = useState(true);
+  const [answer, setAnswer] = useState('');
+  const [status, setStatus] = useState<'idle' | 'marking' | 'done' | 'offline' | 'error'>('idle');
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [marks, setMarks] = useState<MarkResult[]>([]);
+  const [hint, setHint] = useState<HintResult | null>(null);
+  const [heatmap, setHeatmap] = useState<{
+    pauseRatio: number;
+    fillerRate: number;
+    dropRate: number;
+    hesit: number;
+    segments: HeatmapSegment[];
+  }>({ pauseRatio: 0, fillerRate: 0, dropRate: 0, hesit: 0, segments: [] });
+
+  async function submitRecall() {
+    if (!answer.trim()) return;
+    setStatus('marking');
+    setStatusMsg(null);
+    const payload = {
+      bookId,
+      lineIds: lines.map((l) => l.id),
+      answer: answer.trim(),
+    };
+
+    try {
+      const res = await fetch(`${API_BASE}/api/mark`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setStatus('error');
+        setStatusMsg(err.error ?? `Mark endpoint returned HTTP ${res.status}`);
+        return;
+      }
+      const data = (await res.json()) as { results?: MarkResult[] };
+      const results = data.results ?? [];
+      setMarks(results);
+      setBlanked(false);
+      setStatus('done');
+
+      // Lightweight client pause/filler estimate for typed demo input.
+      const words = answer.trim().split(/\s+/).filter(Boolean);
+      const segments: HeatmapSegment[] = words.map((word) => {
+        const isFiller = /^(um|uh|er|hmm|like|matlab)$/i.test(word);
+        return { word, gapBeforeMs: 120, isLongPause: false, isFiller, intensity: isFiller ? 0.6 : 0.05 };
+      });
+      const fillerRate = words.length > 0 ? segments.filter((s) => s.isFiller).length / words.length : 0;
+      setHeatmap({ pauseRatio: 0, fillerRate, dropRate: 0, hesit: Math.round(fillerRate * 250) / 1000, segments });
+    } catch {
+      enqueueOfflineItem('/api/mark', payload);
+      setStatus('offline');
+      setStatusMsg('Offline — recall queued in IndexedDB/local queue for replay on reconnect.');
+    }
+  }
+
+  async function requestHint() {
+    const first = lines[0];
+    if (!first) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/hint`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lineId: first.id,
+          bookId,
+          text: first.text,
+          stallMs: 5200,
+          sessionId: 'demo-returning',
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as HintResult;
+        setHint(data);
+      }
+    } catch {
+      setStatus('offline');
+      setStatusMsg('Hint generation requires network; reading and recall remain available.');
+    }
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kb-space-4)' }}>
+      <Card title="Returning page — close & recall (F12)">
+        <p style={{ marginTop: 0, fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+          {active ? active.title : 'Fixture Book'} · {lines.length} active lines
+        </p>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '0.75rem' }}>
+          {lines.map((line) => {
+            const mark = marks.find((m) => m.lineId === line.id);
+            const isInked = mark?.label === 'ink';
+            const isAmber = mark?.label === 'amber';
+            return (
+              <div
+                key={line.id}
+                style={{
+                  padding: '0.4rem 0.6rem',
+                  borderRadius: 'var(--kb-radius)',
+                  border: '1px solid var(--kb-border)',
+                  background: isInked
+                    ? 'rgba(0,0,0,0.04)'
+                    : isAmber
+                      ? 'rgba(180,83,9,0.09)'
+                      : 'transparent',
+                  fontFamily: 'var(--kb-font-serif)',
+                  color: blanked && !isInked ? 'transparent' : 'var(--kb-ink)',
+                  textShadow: blanked && !isInked ? '0 0 8px rgba(30,26,22,0.35)' : 'none',
+                  userSelect: blanked && !isInked ? 'none' : 'auto',
+                }}
+              >
+                {line.text}
+              </div>
+            );
+          })}
+        </div>
+
+        <label
+          htmlFor="kb-recall-input"
+          style={{ display: 'block', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)', marginBottom: '0.25rem' }}
+        >
+          Speak or type what you remember
+        </label>
+        <textarea
+          id="kb-recall-input"
+          name="recallAnswer"
+          rows={3}
+          value={answer}
+          onChange={(e) => setAnswer(e.target.value)}
+          placeholder="Tell the passage back in your own words..."
+          style={{
+            width: '100%',
+            padding: '0.6rem',
+            borderRadius: 'var(--kb-radius)',
+            border: '1px solid var(--kb-border)',
+            background: 'var(--kb-paper)',
+            color: 'var(--kb-ink)',
+            boxSizing: 'border-box',
+          }}
+        />
+
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+          <Button onClick={() => void submitRecall()} disabled={!answer.trim() || status === 'marking'}>
+            Check recall
+          </Button>
+          <Button variant="secondary" onClick={() => setBlanked((b) => !b)}>
+            {blanked ? 'Peek lines' : 'Blank lines'}
+          </Button>
+          <Button variant="secondary" onClick={() => void requestHint()}>
+            Need a hint (5 s stall)
+          </Button>
+        </div>
+
+        {status === 'marking' && <div style={{ marginTop: '0.5rem' }}><HonestState status="loading" message="Scoring recall..." /></div>}
+        {(status === 'offline' || status === 'error') && statusMsg && (
+          <div style={{ marginTop: '0.5rem' }}>
+            <HonestState status={status === 'offline' ? 'offline' : 'error'} message={statusMsg} />
+          </div>
+        )}
+      </Card>
+
+      {hint ? (
+        <HintOverlay
+          hint={hint}
+          onDismiss={() => setHint(null)}
+        />
+      ) : null}
+
+      <HesitationHeatmap {...heatmap} />
+
+      {/* Chiranth's mounted <MarkBadge>, <EvidenceChip>, and <OverrulePanel> slot */}
+      <ReturningPage />
+    </div>
+  );
 }
