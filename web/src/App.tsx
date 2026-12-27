@@ -8,6 +8,7 @@ import { ProofWall } from './pages/ProofWall.tsx';
 import { Read } from './pages/Read.tsx';
 import { Recall } from './pages/Recall.tsx';
 import { Review } from './pages/Review.tsx';
+import { ShareCompare } from './pages/ShareCompare.tsx';
 
 export type RouteId =
   | 'home'
@@ -72,7 +73,7 @@ export function App() {
         {route === 'proof' && <ProofWall />}
         {route === 'episodes' && <Episodes onGoToReturn={() => setRoute('recall')} />}
         {route === 'progress' && <Review />}
-        {route === 'share' && <Card title="Share & Compare (Dec 27 / Dec 29)">Memory Fingerprint share card &amp; sourced comparison.</Card>}
+        {route === 'share' && <ShareCompare />}
         {route === 'settings' && <Card title="Settings">8-language UI, voices, Hinglish toggle, offline downloads.</Card>}
         {route === 'ops' && <Card title="Ops Dashboard">Latency p50/p95/p99, €/min, queue depth, WS drops.</Card>}
         {route === 'benchmark' && <Card title="Benchmark & Calibration">κ, ECE, false-amber / false-ink (Dec 29 harness).</Card>}
