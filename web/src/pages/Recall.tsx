@@ -63,8 +63,16 @@ export function Recall() {
       }
       const data = (await res.json()) as { results?: MarkResult[] };
       const results = data.results ?? [];
-      setMarks(results);
-      setBlanked(false);
+      setMarks((prev) => {
+        const byId = new Map(prev.map((m) => [m.lineId, m]));
+        for (const next of results) {
+          const existing = byId.get(next.lineId);
+          // Keep already-inked lines revealed as the reader recalls one line at a time.
+          if (existing?.label === 'ink') continue;
+          byId.set(next.lineId, next);
+        }
+        return [...byId.values()];
+      });
       setStatus('done');
 
       // Lightweight client pause/filler estimate for typed demo input.
@@ -137,6 +145,7 @@ export function Recall() {
             const mark = marks.find((m) => m.lineId === line.id);
             const isInked = mark?.label === 'ink';
             const isAmber = mark?.label === 'amber';
+            const shouldBlur = blanked && !isInked;
             return (
               <div
                 key={line.id}
@@ -150,10 +159,10 @@ export function Recall() {
                       ? 'rgba(180,83,9,0.09)'
                       : 'transparent',
                   fontFamily: 'var(--kb-font-serif)',
-                  color: blanked && !isInked ? 'transparent' : 'var(--kb-ink)',
-                  textShadow: blanked && !isInked ? '0 0 10px rgba(30,26,22,0.45)' : 'none',
-                  filter: blanked && !isInked ? 'blur(4px)' : 'none',
-                  userSelect: blanked && !isInked ? 'none' : 'auto',
+                  color: shouldBlur ? 'transparent' : 'var(--kb-ink)',
+                  textShadow: shouldBlur ? '0 0 10px rgba(30,26,22,0.45)' : 'none',
+                  filter: shouldBlur ? 'blur(4px)' : 'none',
+                  userSelect: shouldBlur ? 'none' : 'auto',
                 }}
               >
                 {line.text}
