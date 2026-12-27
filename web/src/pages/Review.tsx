@@ -46,8 +46,14 @@ export function Review() {
           }
         }
         if (wRes.ok) {
-          const wData = (await wRes.json()) as WeeklyReportView;
-          setWeekly(wData);
+          const wData = (await wRes.json()) as Partial<WeeklyReportView>;
+          if (
+            typeof wData.windowDays === 'number' &&
+            typeof wData.retentionRatio === 'number' &&
+            Number.isFinite(wData.retentionRatio)
+          ) {
+            setWeekly(wData as WeeklyReportView);
+          }
         }
         setStatus(pRes.ok || wRes.ok ? 'ready' : 'offline');
       } catch {
