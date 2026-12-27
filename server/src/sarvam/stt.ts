@@ -117,26 +117,23 @@ export async function transcribeAudioClip(
   };
 }
 
-/** Build authenticated realtime WS config for Saaras v4 streaming (full §3 query string). */
-export function getSaarasRealtimeConfig(languageCode = 'auto'): {
+/** Build authenticated realtime WS config for Saaras v4 streaming (transcribe/codemix so numbers become digits). */
+export function getSaarasRealtimeConfig(languageCode = 'auto', mode: 'transcribe' | 'codemix' = 'transcribe'): {
   url: string;
   headers: Record<string, string>;
 } {
   const apiKey = getSarvamApiKey();
-  const safeLang = !languageCode || languageCode === 'unknown' ? 'auto' : languageCode;
+  const safeLang = !languageCode || languageCode === 'unknown' ? 'auto' : languageCode === 'od-IN' ? 'or-IN' : languageCode;
   const params = new URLSearchParams({
     model: 'saaras:v4',
     language_code: safeLang,
-    mode: 'verbatim',
+    mode,
     stream_type: 'balanced',
-    endpointing: 'vad',
+    endpointing: 'manual',
     encoding: 'linear16',
     sample_rate: '16000',
     return_timestamps: 'true',
     timestamp_granularity: 'word',
-    threshold: '0.3',
-    silence_duration_ms: '700',
-    min_speech_duration_ms: '250',
   });
   return {
     url: `${SAARAS_REALTIME_WS_URL}?${params.toString()}`,

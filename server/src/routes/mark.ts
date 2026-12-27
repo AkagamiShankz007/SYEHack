@@ -3,7 +3,7 @@ import type { BookLine } from '../../../packages/contracts/index.ts';
 import { FIXTURE_BOOK_ID, FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
 import { lineStore } from '../core/lineStore.ts';
 import { markLines, validateMarkRequest } from '../core/marking.ts';
-import { markQueue, type QueuePriority } from '../core/markQueue.ts';
+import { markQueue } from '../core/markQueue.ts';
 
 function readJsonBody(req: IncomingMessage): Promise<unknown> {
   return new Promise((resolve, reject) => {
@@ -23,10 +23,13 @@ function readJsonBody(req: IncomingMessage): Promise<unknown> {
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-  });
+  const allowedOrigin = process.env.ALLOWED_ORIGIN?.trim();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (allowedOrigin) {
+    headers['Access-Control-Allow-Origin'] = allowedOrigin;
+    headers.Vary = 'Origin';
+  }
+  res.writeHead(status, headers);
   res.end(JSON.stringify(body));
 }
 
@@ -37,21 +40,10 @@ function resolveBookLines(bookId: string): BookLine[] | null {
   return null;
 }
 
-function resolvePriority(req: IncomingMessage, rawBody: unknown): QueuePriority {
-  const headerLane = req.headers['x-lane'];
-  if (typeof headerLane === 'string' && headerLane.toLowerCase() === 'demo') {
-    return 'demo';
-  }
-  if (rawBody && typeof rawBody === 'object' && (rawBody as Record<string, unknown>).priority === 'demo') {
-    return 'demo';
-  }
-  return 'normal';
-}
-
 /**
- * POST /api/mark (F2)
- * Validates MarkRequest, resolves lines from Akhilesh's lineStore (or fixture pack),
- * and executes through MarkPriorityQueue (<= 3 in flight, demo-lane priority).
+ * POST /api/mark
+ * Validates MarkRequest, resolves lines from lineStore, and runs through MarkPriorityQueue (<= 3 in flight).
+ * Never trusts client-asserted priority headers.
  */
 export async function handleMark(req: IncomingMessage, res: ServerResponse): Promise<void> {
   let rawBody: unknown;
@@ -81,13 +73,8 @@ export async function handleMark(req: IncomingMessage, res: ServerResponse): Pro
     return;
   }
 
-  const priority = resolvePriority(req, rawBody);
-
   try {
-    const output = await markQueue.enqueue(
-      () => markLines(parsed.value, lines),
-      priority,
-    );
+    const output = await markQueue.enqueue(() => markLines(parsed.value, lines), 'normal');
 
     sendJson(res, 200, {
       results: output.results,
@@ -96,7 +83,6 @@ export async function handleMark(req: IncomingMessage, res: ServerResponse): Pro
       queue: {
         depth: markQueue.depth,
         activeCount: markQueue.activeCount,
-        priority,
       },
       ...(missingIds.length > 0 ? { missingIds } : {}),
     });

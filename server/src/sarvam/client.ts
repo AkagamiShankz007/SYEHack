@@ -55,8 +55,10 @@ export const SARVAM_RATES_INR = Object.freeze({
   llm105bInputPer1M: 10,
   llm105bOutputPer1M: 25,
   ttsPerChar: 0.002,
-  sttPerSecond: 0.05,
-  docAiPerPage: 0.2,
+  sttPerSecond: 0.49 / 60,
+  dictatePerSecond: 0.5 / 60,
+  embeddingsInputPer1M: 2,
+  docAiPerPage: 0.5,
 });
 
 export function recordUsage(entry: Omit<UsageLedgerEntry, 'ts'>): void {

@@ -1,0 +1,17 @@
+{
+  "bookId": "sample-panchatantra-lion-hare",
+  "title": "The Lion and the Rabbit",
+  "author": "Vishnu Sharma (trans. Arthur W. Ryder, 1925)",
+  "lang": "en",
+  "source": "public-domain",
+  "sections": [
+    {
+      "chapter": "Part 1: The Bargain",
+      "text": "In a part of a forest lived a lion named Fierceheart who hunted without mercy.\nAll the creatures of the forest held a council and agreed to send him one animal each day.\nFierceheart accepted the bargain, promising never to hunt beyond that single daily meal.\nFor many weeks the forest remained calm, until the lot fell upon a small rabbit named Quickwit.\nQuickwit walked slowly toward the lion's den, determined to save himself and his neighbours.\nAlong the way he paused beside a deep stone well and gazed at his own clear reflection in the water."
+    },
+    {
+      "chapter": "Part 2: The Well",
+      "text": "When Quickwit reached the den, the sun was already high and Fierceheart roared in hunger and anger.\nThe rabbit bowed low and explained that another lion had stopped him on the forest road.\nHe said the rival lion claimed to be the true king of the forest and demanded tribute.\nFierceheart demanded to see this rival at once and followed Quickwit to the stone well.\nQuickwit told the lion to look straight down into the deep water where the rival hid.\nSeeing his own reflection, Fierceheart leaped into the well to attack and perished immediately."
+    }
+  ]
+}

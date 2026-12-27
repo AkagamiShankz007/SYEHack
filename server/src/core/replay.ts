@@ -31,7 +31,7 @@ function runSinglePass(turns: ReplayTurn[]): ReplayEntry[] {
   return turns.map(({ line, answer }) => {
     const score = scoreLineDeterministic(line, answer);
     const hasEvidence = score.evidence ? isExactQuoteInSource(line.text, score.evidence) : false;
-    const label = classifyProbability(score.prob, hasEvidence);
+    const { label } = classifyProbability(score.prob, hasEvidence);
     return {
       lineId: line.id,
       prob: score.prob,

@@ -60,6 +60,8 @@ function getCorsHeaders(): Record<string, string> {
 function sendJson(res: http.ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {
     'Content-Type': 'application/json',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
     ...getCorsHeaders(),
   });
   res.end(JSON.stringify(body));

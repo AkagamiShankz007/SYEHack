@@ -13,6 +13,7 @@ import { Recall } from './pages/Recall.tsx';
 import { Review } from './pages/Review.tsx';
 import { Settings } from './pages/Settings.tsx';
 import { ShareCompare } from './pages/ShareCompare.tsx';
+import { Try } from './pages/Try.tsx';
 
 export type RouteId =
   | 'home'
@@ -23,6 +24,7 @@ export type RouteId =
   | 'episodes'
   | 'share'
   | 'proof'
+  | 'try'
   | 'settings'
   | 'ops'
   | 'benchmark';
@@ -45,6 +47,7 @@ const TAB_ICONS: Partial<Record<RouteId, string>> = {
 };
 
 const MENU_ROUTES: { id: RouteId; label: string; desc: string }[] = [
+  { id: 'try', label: 'Try', desc: 'Try to fool the judge' },
   { id: 'episodes', label: 'Episodes', desc: 'Chapter strip & recaps' },
   { id: 'share', label: 'Share', desc: 'Fingerprint card & reel' },
   { id: 'proof', label: 'Proof Wall', desc: '24 red-team attacks' },
@@ -95,6 +98,7 @@ export function App() {
         {route === 'episodes' && <Episodes onGoToReturn={() => go('recall')} />}
         {route === 'share' && <ShareCompare />}
         {route === 'proof' && <ProofWall />}
+        {route === 'try' && <Try />}
         {route === 'settings' && <Settings />}
         {route === 'ops' && <Ops />}
         {route === 'benchmark' && <Benchmark />}

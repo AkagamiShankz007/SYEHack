@@ -161,12 +161,10 @@ test('F2: POST /api/mark handles valid batch, demo-lane priority, and honest err
     const okJson = (await okRes.json()) as {
       results: Array<{ lineId: string; prob: number; label: string; evidence?: string }>;
       summary: { total: number; finished: boolean };
-      queue: { priority: string };
     };
     assert.equal(okJson.results.length, 3);
     assert.equal(okJson.summary.total, 3);
     assert.equal(okJson.summary.finished, true);
-    assert.equal(okJson.queue.priority, 'demo');
     assert.equal(okJson.results[0].label, 'ink');
     assert.equal(okJson.results[0].evidence, sampleLines[0].text);
 
