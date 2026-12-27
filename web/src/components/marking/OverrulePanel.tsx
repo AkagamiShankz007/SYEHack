@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { MarkResult } from '../../../../packages/contracts/index.ts';
+import { API_BASE } from '../../lib/apiBase.ts';
 import { Button } from '../kit/index.tsx';
 
 export interface OverrulePanelProps {
@@ -10,11 +11,6 @@ export interface OverrulePanelProps {
   onResolved?: (newLabel: 'ink' | 'amber') => void;
 }
 
-/**
- * <OverrulePanel> (F14)
- * Lets the reader challenge or confirm an amber mark against the overrule ledger.
- * Shows honest state when the backend is unreachable (never fakes persistence).
- */
 export function OverrulePanel({
   bookId,
   lineId,
@@ -32,7 +28,7 @@ export function OverrulePanel({
     setStatus('saving');
     setMessage(null);
     try {
-      const res = await fetch('http://localhost:3001/api/overrules', {
+      const res = await fetch(`${API_BASE}/api/overrules`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -44,21 +40,19 @@ export function OverrulePanel({
           reason: newLabel === 'ink' ? 'reader confirmed recall' : 'reader kept amber',
         }),
       });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setChoice(newLabel);
       setStatus('saved');
       setMessage(
         newLabel === 'ink'
-          ? 'Recorded in ledger: overruled to ink.'
-          : 'Recorded in ledger: confirmed amber.',
+          ? 'Saved to ledger: overruled to ink.'
+          : 'Saved to ledger: kept amber.',
       );
       onResolved?.(newLabel);
     } catch {
       setChoice(newLabel);
       setStatus('error');
-      setMessage('Ledger server unreachable; choice not persisted yet.');
+      setMessage('Ledger server unreachable; choice not persisted.');
     }
   }
 
@@ -67,13 +61,13 @@ export function OverrulePanel({
       role="group"
       aria-label="False-amber overrule controls"
       style={{
-        marginTop: 'var(--kb-space-2)',
+        marginTop: '10px',
         display: 'flex',
         flexDirection: 'column',
-        gap: 'var(--kb-space-1)',
+        gap: '6px',
       }}
     >
-      <div style={{ display: 'flex', gap: 'var(--kb-space-2)', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <Button
           variant={choice === 'ink' ? 'primary' : 'secondary'}
           disabled={status === 'saving'}
@@ -86,7 +80,7 @@ export function OverrulePanel({
           variant={choice === 'amber' ? 'primary' : 'secondary'}
           disabled={status === 'saving'}
           onClick={() => void submitDecision('amber')}
-          aria-label="Confirm amber mark"
+          aria-label="Keep amber mark"
         >
           Keep amber
         </Button>
@@ -94,9 +88,10 @@ export function OverrulePanel({
       {message ? (
         <span
           role={status === 'error' ? 'alert' : 'status'}
+          className="kb-mono"
           style={{
-            fontSize: 'var(--kb-text-xs)',
-            color: status === 'error' ? 'var(--kb-danger)' : 'var(--kb-ink-muted)',
+            fontSize: 'var(--kb-text-mono)',
+            color: status === 'error' ? 'var(--kb-state-error)' : 'var(--kb-accent-primary)',
           }}
         >
           {message}

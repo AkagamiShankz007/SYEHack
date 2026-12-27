@@ -9,10 +9,6 @@ export interface ContradictionItem {
   explanation: string;
 }
 
-/**
- * <ContradictionCard> (F24)
- * Shows cross-chapter claim conflicts backed by verbatim quotes from both chapters.
- */
 export function ContradictionCard({ items }: { items: ContradictionItem[] }) {
   return (
     <Card title="Cross-chapter contradictions">
@@ -26,41 +22,70 @@ export function ContradictionCard({ items }: { items: ContradictionItem[] }) {
             margin: 0,
             display: 'flex',
             flexDirection: 'column',
-            gap: 'var(--kb-space-3)',
+            gap: '12px',
           }}
         >
           {items.map((item) => (
             <li
               key={item.id}
               style={{
-                border: '1px solid var(--kb-amber)',
-                background: 'var(--kb-amber-bg)',
+                border: '1px solid var(--kb-state-error)',
+                background: 'var(--kb-state-error-bg)',
                 borderRadius: 'var(--kb-radius)',
-                padding: 'var(--kb-space-3)',
+                padding: '12px',
               }}
             >
               <div
+                className="kb-mono"
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
-                  gap: 'var(--kb-space-2)',
-                  fontSize: 'var(--kb-text-xs)',
-                  color: 'var(--kb-amber)',
+                  gap: '8px',
+                  fontSize: 'var(--kb-text-mono)',
+                  color: 'var(--kb-state-error)',
                   fontWeight: 600,
                 }}
               >
                 <span>{item.kind.toUpperCase()} CONFLICT</span>
-                <span style={{ fontVariantNumeric: 'tabular-nums' }}>p={item.confidence.toFixed(3)}</span>
+                <span>p={item.confidence.toFixed(3)}</span>
               </div>
-              <p style={{ margin: '0.25rem 0 0.5rem', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+              <p style={{ margin: '6px 0 10px', fontSize: 'var(--kb-text-caption)', color: 'var(--kb-text-secondary)' }}>
                 {item.explanation}
               </p>
-              <blockquote style={{ margin: '0 0 0.4rem', fontFamily: 'var(--kb-font-serif)', fontSize: 'var(--kb-text-sm)' }}>
-                <strong>{item.claimA.chapter}:</strong> &ldquo;{item.claimA.quote}&rdquo;
-              </blockquote>
-              <blockquote style={{ margin: 0, fontFamily: 'var(--kb-font-serif)', fontSize: 'var(--kb-text-sm)' }}>
-                <strong>{item.claimB.chapter}:</strong> &ldquo;{item.claimB.quote}&rdquo;
-              </blockquote>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <blockquote
+                  style={{
+                    margin: 0,
+                    padding: '8px 10px',
+                    borderRadius: 'var(--kb-radius-sm)',
+                    background: 'var(--kb-bg-raised)',
+                    fontFamily: 'var(--kb-font-serif)',
+                    fontSize: 'var(--kb-text-quote)',
+                    color: 'var(--kb-text-primary)',
+                  }}
+                >
+                  <span className="kb-mono" style={{ display: 'block', fontSize: '10px', color: 'var(--kb-text-muted)', marginBottom: '2px' }}>
+                    {item.claimA.chapter} · line {item.claimA.lineId.slice(0, 6)}
+                  </span>
+                  &ldquo;{item.claimA.quote}&rdquo;
+                </blockquote>
+                <blockquote
+                  style={{
+                    margin: 0,
+                    padding: '8px 10px',
+                    borderRadius: 'var(--kb-radius-sm)',
+                    background: 'var(--kb-bg-raised)',
+                    fontFamily: 'var(--kb-font-serif)',
+                    fontSize: 'var(--kb-text-quote)',
+                    color: 'var(--kb-text-primary)',
+                  }}
+                >
+                  <span className="kb-mono" style={{ display: 'block', fontSize: '10px', color: 'var(--kb-text-muted)', marginBottom: '2px' }}>
+                    {item.claimB.chapter} · line {item.claimB.lineId.slice(0, 6)}
+                  </span>
+                  &ldquo;{item.claimB.quote}&rdquo;
+                </blockquote>
+              </div>
             </li>
           ))}
         </ul>

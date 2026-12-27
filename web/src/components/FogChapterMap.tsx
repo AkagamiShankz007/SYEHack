@@ -15,9 +15,12 @@ export interface FogChapterMapProps {
   totalChapters: number;
 }
 
-/**
- * F18 — Fog-of-war chapter map component (mounted on Arjun's Progress screen).
- */
+const FOG_META = {
+  clear: { label: 'CLEAR', border: 'var(--kb-accent-primary)', bg: 'rgba(198, 255, 61, 0.12)', text: 'var(--kb-accent-primary)' },
+  partial: { label: 'PARTIAL', border: 'var(--kb-recall-amber)', bg: 'var(--kb-recall-amber-bg)', text: 'var(--kb-recall-amber)' },
+  fog: { label: 'FOG', border: 'var(--kb-border-subtle)', bg: 'var(--kb-bg-raised)', text: 'var(--kb-text-muted)' },
+} as const;
+
 export function FogChapterMap({
   nodes,
   clearedChapters,
@@ -26,44 +29,51 @@ export function FogChapterMap({
   return (
     <Card title={`Fog-of-war chapter map (${clearedChapters}/${totalChapters} clear)`}>
       {nodes.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+        <p style={{ margin: 0, fontSize: 'var(--kb-text-body)', color: 'var(--kb-text-muted)' }}>
           No chapters tracked yet.
         </p>
       ) : (
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-            gap: '0.5rem',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gap: '8px',
           }}
         >
           {nodes.map((node) => {
-            const bg =
-              node.fogState === 'clear'
-                ? 'rgba(30, 26, 22, 0.08)'
-                : node.fogState === 'partial'
-                  ? 'rgba(180, 83, 9, 0.12)'
-                  : 'rgba(30, 26, 22, 0.03)';
+            const meta = FOG_META[node.fogState];
             return (
               <div
                 key={node.chapter}
                 style={{
-                  padding: '0.6rem',
+                  padding: '10px',
                   borderRadius: 'var(--kb-radius)',
-                  border: '1px solid var(--kb-border)',
-                  background: bg,
-                  opacity: node.fogState === 'fog' ? 0.65 : 1,
+                  border: `1px solid ${meta.border}`,
+                  background: meta.bg,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
                 }}
               >
-                <div style={{ fontSize: 'var(--kb-text-xs)', fontWeight: 600 }}>{node.chapter}</div>
-                <div style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)', marginTop: '0.2rem' }}>
-                  {node.coveragePct}% inked · {node.inkedLines}/{node.totalLines}
+                <span className="kb-mono" style={{ fontSize: '10px', fontWeight: 600, color: meta.text }}>
+                  {meta.label}
+                </span>
+                <div
+                  style={{
+                    fontSize: 'var(--kb-text-caption)',
+                    fontWeight: 600,
+                    color: 'var(--kb-text-primary)',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                  title={node.chapter}
+                >
+                  {node.chapter}
                 </div>
-                {node.amberLines > 0 ? (
-                  <div style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
-                    {node.amberLines} amber
-                  </div>
-                ) : null}
+                <div className="kb-mono" style={{ fontSize: '10px', color: 'var(--kb-text-secondary)' }}>
+                  {node.coveragePct}% · {node.inkedLines}/{node.totalLines}
+                </div>
               </div>
             );
           })}

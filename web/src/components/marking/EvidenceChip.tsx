@@ -12,28 +12,30 @@ const THRESHOLD_HINT: Record<MarkResult['label'], string> = {
   null: '< 0.750 (no claim)',
 };
 
-/**
- * <EvidenceChip> (F3 / F13)
- * Renders the exact quoted sentence from the book backing a mark,
- * or an honest empty state when no verbatim sentence matched.
- */
 export function EvidenceChip({ evidence, label, prob }: EvidenceChipProps) {
   const trimmedQuote = typeof evidence === 'string' ? evidence.trim() : '';
   const hasQuote = trimmedQuote.length > 0;
   const safeProb = Number.isFinite(prob) ? Math.min(1, Math.max(0, prob)).toFixed(3) : '0.000';
+
+  const borderColor =
+    label === 'ink'
+      ? 'rgba(127, 168, 255, 0.45)'
+      : label === 'amber'
+        ? 'rgba(255, 176, 32, 0.45)'
+        : 'var(--kb-border-subtle)';
 
   return (
     <div
       role="note"
       aria-label={hasQuote ? `Evidence quote: ${trimmedQuote}` : 'No verbatim evidence matched'}
       style={{
-        marginTop: 'var(--kb-space-2)',
-        padding: 'var(--kb-space-2) var(--kb-space-3)',
+        marginTop: '8px',
+        padding: '10px 12px',
         borderRadius: 'var(--kb-radius)',
-        border: `1px solid ${label === 'amber' ? 'var(--kb-amber)' : 'var(--kb-border)'}`,
-        background: label === 'amber' ? 'var(--kb-amber-bg)' : 'var(--kb-paper-elevated)',
-        fontSize: 'var(--kb-text-xs)',
-        color: 'var(--kb-ink-muted)',
+        border: `1px solid ${borderColor}`,
+        background: 'var(--kb-bg-raised)',
+        fontSize: 'var(--kb-text-caption)',
+        color: 'var(--kb-text-secondary)',
       }}
     >
       {hasQuote ? (
@@ -41,26 +43,28 @@ export function EvidenceChip({ evidence, label, prob }: EvidenceChipProps) {
           style={{
             margin: 0,
             fontFamily: 'var(--kb-font-serif)',
-            fontSize: 'var(--kb-text-sm)',
-            color: 'var(--kb-ink)',
+            fontSize: 'var(--kb-text-quote)',
+            color: 'var(--kb-text-primary)',
+            lineHeight: 1.5,
           }}
         >
           &ldquo;{trimmedQuote}&rdquo;
         </blockquote>
       ) : (
-        <p style={{ margin: 0 }}>No verbatim quote matched from the book.</p>
+        <p style={{ margin: 0, color: 'var(--kb-text-muted)' }}>No verbatim quote matched from the book.</p>
       )}
       <div
+        className="kb-mono"
         style={{
-          marginTop: 'var(--kb-space-1)',
+          marginTop: '6px',
           display: 'flex',
           justifyContent: 'space-between',
-          gap: 'var(--kb-space-2)',
+          gap: '8px',
           flexWrap: 'wrap',
-          fontVariantNumeric: 'tabular-nums',
+          color: 'var(--kb-text-muted)',
         }}
       >
-        <span>Rule: {THRESHOLD_HINT[label]}</span>
+        <span>{THRESHOLD_HINT[label]}</span>
         <span>p={safeProb}</span>
       </div>
     </div>

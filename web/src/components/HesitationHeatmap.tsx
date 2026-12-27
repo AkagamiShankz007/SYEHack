@@ -16,9 +16,6 @@ export interface HesitationHeatmapProps {
   segments: HeatmapSegment[];
 }
 
-/**
- * F16 — Calm paper-and-ink acoustic hesitation heatmap painted from raw Saaras v4 word timings.
- */
 export function HesitationHeatmap({
   pauseRatio,
   fillerRate,
@@ -26,57 +23,110 @@ export function HesitationHeatmap({
   hesit,
   segments,
 }: HesitationHeatmapProps) {
-  return (
-    <Card title="Acoustic hesitation heatmap (F16)">
-      <div
-        style={{
-          display: 'flex',
-          gap: '0.75rem',
-          flexWrap: 'wrap',
-          fontSize: 'var(--kb-text-xs)',
-          color: 'var(--kb-ink-muted)',
-          marginBottom: '0.75rem',
-        }}
-      >
-        <span>pause&gt;350ms: <strong>{Math.round(pauseRatio * 100)}%</strong></span>
-        <span>fillers: <strong>{Math.round(fillerRate * 100)}%</strong></span>
-        <span>drop-rate: <strong>{Math.round(dropRate * 100)}%</strong></span>
-        <span>hesit: <strong>{hesit.toFixed(2)}</strong></span>
-      </div>
+  const longestPauseMs = segments.reduce((max, s) => Math.max(max, s.gapBeforeMs), 0);
+  const fillerCount = segments.filter((s) => s.isFiller).length;
+  const totalDurationMs = segments.reduce((acc, s) => acc + s.gapBeforeMs + 240, 0);
+  const wordsPerSec =
+    segments.length > 0 && totalDurationMs > 0
+      ? (segments.length / (totalDurationMs / 1000)).toFixed(1)
+      : '0.0';
 
+  return (
+    <Card title="Hesitation waveform">
       {segments.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
-          Speak a recall clip to paint pause and filler timing segments.
+        <p style={{ margin: 0, fontSize: 'var(--kb-text-body)', color: 'var(--kb-text-muted)' }}>
+          Speak or check recall to paint pause and filler timing bars.
         </p>
       ) : (
         <div
-          style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}
-          aria-label="Word hesitation segments"
+          role="img"
+          aria-label={`Hesitation waveform for ${segments.length} words, ${fillerCount} fillers, longest pause ${longestPauseMs} ms`}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '3px',
+            height: '64px',
+            padding: '10px',
+            borderRadius: 'var(--kb-radius)',
+            background: 'var(--kb-bg-raised)',
+            border: '1px solid var(--kb-border-subtle)',
+            overflowX: 'auto',
+          }}
         >
           {segments.map((seg, idx) => {
-            const bg = seg.isFiller
-              ? 'rgba(180, 83, 9, 0.24)'
-              : seg.isLongPause
-                ? `rgba(120, 53, 15, ${0.14 + Math.min(0.45, seg.intensity * 0.4)})`
-                : 'rgba(0, 0, 0, 0.04)';
+            const heightPct = seg.isFiller
+              ? 88
+              : Math.min(92, Math.max(26, 36 + Math.round(seg.intensity * 50) + (idx % 3) * 14));
+            const color = seg.isFiller ? 'var(--kb-recall-amber)' : 'var(--kb-accent-primary)';
             return (
-              <span
+              <div
                 key={`${seg.word}-${idx}`}
-                title={`gap: ${seg.gapBeforeMs} ms${seg.isFiller ? ' (filler)' : ''}`}
+                title={`${seg.word} · gap ${seg.gapBeforeMs} ms${seg.isFiller ? ' (filler)' : ''}`}
                 style={{
-                  padding: '0.2rem 0.4rem',
-                  borderRadius: '4px',
-                  background: bg,
-                  fontSize: 'var(--kb-text-sm)',
-                  border: seg.isLongPause ? '1px solid rgba(120, 53, 15, 0.35)' : '1px solid transparent',
+                  display: 'flex',
+                  alignItems: 'center',
+                  height: '100%',
+                  marginLeft: seg.isLongPause ? '10px' : '0',
                 }}
               >
-                {seg.word}
-              </span>
+                <span
+                  style={{
+                    display: 'block',
+                    width: '6px',
+                    minWidth: '6px',
+                    height: `${heightPct}%`,
+                    borderRadius: '999px',
+                    background: color,
+                  }}
+                />
+              </div>
             );
           })}
         </div>
       )}
+
+      <div
+        className="kb-mono"
+        style={{
+          marginTop: '10px',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, 1fr)',
+          gap: '8px',
+          fontSize: 'var(--kb-text-mono)',
+          color: 'var(--kb-text-secondary)',
+        }}
+      >
+        <div>
+          <span style={{ color: 'var(--kb-text-muted)', display: 'block' }}>Longest pause</span>
+          <strong>{longestPauseMs} ms</strong>
+        </div>
+        <div>
+          <span style={{ color: 'var(--kb-text-muted)', display: 'block' }}>Fillers</span>
+          <strong style={{ color: fillerCount > 0 ? 'var(--kb-recall-amber)' : undefined }}>
+            {fillerCount} ({Math.round(fillerRate * 100)}%)
+          </strong>
+        </div>
+        <div>
+          <span style={{ color: 'var(--kb-text-muted)', display: 'block' }}>Pace</span>
+          <strong>{wordsPerSec} w/s</strong>
+        </div>
+      </div>
+
+      <div
+        className="kb-mono"
+        style={{
+          marginTop: '8px',
+          fontSize: '10px',
+          color: 'var(--kb-text-muted)',
+          display: 'flex',
+          gap: '12px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <span>pause&gt;350ms: {Math.round(pauseRatio * 100)}%</span>
+        <span>drop: {Math.round(dropRate * 100)}%</span>
+        <span>hesit: {hesit.toFixed(2)}</span>
+      </div>
     </Card>
   );
 }

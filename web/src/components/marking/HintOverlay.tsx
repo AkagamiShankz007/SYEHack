@@ -6,11 +6,6 @@ export interface HintOverlayProps {
   onDismiss?: () => void;
 }
 
-/**
- * <HintOverlay> (F22 / F23)
- * Teleprompter-style overlay displaying a visual cue image or 6-word Socratic whisper.
- * Always labels the auxiliary helper clearly so Sarvam remains the core stack.
- */
 export function HintOverlay({ hint, onDismiss }: HintOverlayProps) {
   if (!hint || hint.kind === 'none') return null;
 
@@ -20,28 +15,20 @@ export function HintOverlay({ hint, onDismiss }: HintOverlayProps) {
       aria-live="polite"
       aria-label={hint.kind === 'image' ? 'Visual memory cue' : 'Whisper recall hint'}
       style={{
-        marginTop: 'var(--kb-space-2)',
-        padding: 'var(--kb-space-3)',
-        borderRadius: 'var(--kb-radius)',
-        border: '1px solid var(--kb-border)',
-        background: 'var(--kb-paper-muted)',
+        padding: '14px',
+        borderRadius: 'var(--kb-radius-lg)',
+        border: '1px solid var(--kb-state-offline)',
+        background: 'var(--kb-bg-surface)',
         display: 'flex',
         flexDirection: 'column',
-        gap: 'var(--kb-space-2)',
+        gap: '10px',
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 'var(--kb-space-2)',
-        }}
-      >
-        <strong style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink)' }}>
-          {hint.kind === 'image' ? 'Visual Cue' : 'Socratic Whisper'} · {hint.source}
-          {hint.cached ? ' (cached)' : ''}
-        </strong>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+        <span className="kb-mono" style={{ fontSize: 'var(--kb-text-mono)', fontWeight: 600, color: 'var(--kb-state-offline)' }}>
+          {hint.kind === 'image' ? 'VISUAL CUE' : '6-WORD WHISPER'} · {hint.source}
+          {hint.cached ? ' · cached' : ''}
+        </span>
         {onDismiss ? (
           <Button variant="secondary" onClick={onDismiss} aria-label="Dismiss hint">
             Dismiss
@@ -56,27 +43,26 @@ export function HintOverlay({ hint, onDismiss }: HintOverlayProps) {
             alt={hint.payload.caption ?? 'Visual memory hint'}
             style={{
               width: '100%',
-              maxWidth: '320px',
               borderRadius: 'var(--kb-radius)',
-              border: '1px solid var(--kb-border)',
+              border: '1px solid var(--kb-border-subtle)',
               display: 'block',
             }}
           />
           {hint.payload.caption || hint.payload.attribution ? (
-            <figcaption style={{ marginTop: '0.25rem', fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
+            <figcaption style={{ marginTop: '6px', fontSize: 'var(--kb-text-caption)', color: 'var(--kb-text-secondary)' }}>
               {hint.payload.caption}
               {hint.payload.attribution ? ` — ${hint.payload.attribution}` : ''}
             </figcaption>
           ) : null}
         </figure>
       ) : (
-        <p style={{ margin: 0, fontFamily: 'var(--kb-font-serif)', fontSize: 'var(--kb-text-sm)', color: 'var(--kb-ink)' }}>
-          {hint.payload.text}
+        <p style={{ margin: 0, fontFamily: 'var(--kb-font-serif)', fontSize: 'var(--kb-text-quote)', color: 'var(--kb-text-primary)' }}>
+          &ldquo;{hint.payload.text}&rdquo;
         </p>
       )}
 
-      <span style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-faint)' }}>
-        Helper: {hint.auxiliaryModel} · {hint.budgetUsedMs} ms
+      <span className="kb-mono" style={{ fontSize: '10px', color: 'var(--kb-text-muted)' }}>
+        Auxiliary helper: {hint.auxiliaryModel} · {hint.budgetUsedMs} ms
       </span>
     </aside>
   );

@@ -1,48 +1,70 @@
 import { Card } from '../kit/index.tsx';
 
 export interface CompetenceMeterProps {
-  predictedPct: number; // 0..100 reader confidence before recall
-  actualPct: number;    // 0..100 measured recall accuracy
+  predictedPct: number | null;
+  actualPct: number | null;
 }
 
-/**
- * <CompetenceMeter> (F21)
- * Illusion-of-competence meter comparing predicted vs actual recall accuracy.
- * Mounted on Arjun's Habit home screen.
- */
 export function CompetenceMeter({ predictedPct, actualPct }: CompetenceMeterProps) {
+  if (predictedPct === null || actualPct === null) {
+    return (
+      <Card title="Illusion-of-competence meter">
+        <p style={{ margin: 0, fontSize: 'var(--kb-text-body)', color: 'var(--kb-text-muted)' }}>
+          Complete a recall check to compare your predicted confidence against measured recall.
+        </p>
+      </Card>
+    );
+  }
+
   const pred = Math.min(100, Math.max(0, Math.round(predictedPct)));
   const act = Math.min(100, Math.max(0, Math.round(actualPct)));
   const gap = pred - act;
+  const gapLabel = gap > 0 ? `+${gap}%` : `${gap}%`;
   const caption =
     gap > 10
-      ? `Overconfidence gap: +${gap}% (predicted higher than measured).`
+      ? `Overconfidence gap: ${gapLabel} (predicted higher than measured).`
       : gap < -10
-        ? `Underconfidence gap: ${gap}% (recalled better than predicted).`
-        : `Calibrated within ${Math.abs(gap)}% of actual recall.`;
+        ? `Underconfidence gap: ${gapLabel} (recalled better than predicted).`
+        : `Calibrated within ${Math.abs(gap)}% of measured recall.`;
 
   return (
     <Card title="Illusion-of-competence meter">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kb-space-2)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <div aria-label={`Predicted recall: ${pred}%`}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--kb-text-xs)' }}>
-            <span>Predicted</span>
-            <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{pred}%</strong>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--kb-text-caption)', marginBottom: '4px' }}>
+            <span style={{ color: 'var(--kb-text-secondary)' }}>Predicted</span>
+            <strong className="kb-mono" style={{ color: 'var(--kb-state-offline)' }}>{pred}%</strong>
           </div>
-          <div style={{ height: 8, background: 'var(--kb-paper-muted)', borderRadius: 999, overflow: 'hidden' }}>
-            <div style={{ width: `${pred}%`, height: '100%', background: 'var(--kb-amber)' }} />
-          </div>
-        </div>
-        <div aria-label={`Actual recall: ${act}%`}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--kb-text-xs)' }}>
-            <span>Measured actual</span>
-            <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{act}%</strong>
-          </div>
-          <div style={{ height: 8, background: 'var(--kb-paper-muted)', borderRadius: 999, overflow: 'hidden' }}>
-            <div style={{ width: `${act}%`, height: '100%', background: 'var(--kb-ink)' }} />
+          <div style={{ height: 10, background: 'var(--kb-bg-raised)', borderRadius: 999, overflow: 'hidden' }}>
+            <div style={{ width: `${pred}%`, height: '100%', background: 'var(--kb-state-offline)', borderRadius: 999 }} />
           </div>
         </div>
-        <p style={{ margin: 0, fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>{caption}</p>
+
+        <div aria-label={`Measured actual recall: ${act}%`}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--kb-text-caption)', marginBottom: '4px' }}>
+            <span style={{ color: 'var(--kb-text-secondary)' }}>Measured</span>
+            <strong className="kb-mono" style={{ color: 'var(--kb-accent-primary)' }}>{act}%</strong>
+          </div>
+          <div style={{ height: 10, background: 'var(--kb-bg-raised)', borderRadius: 999, overflow: 'hidden' }}>
+            <div style={{ width: `${act}%`, height: '100%', background: 'var(--kb-accent-primary)', borderRadius: 999 }} />
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '10px 12px',
+            borderRadius: 'var(--kb-radius)',
+            background: 'var(--kb-bg-raised)',
+          }}
+        >
+          <strong className="kb-mono" style={{ fontSize: 'var(--kb-text-heading)', color: Math.abs(gap) > 10 ? 'var(--kb-recall-amber)' : 'var(--kb-accent-primary)' }}>
+            {gapLabel}
+          </strong>
+          <span style={{ fontSize: 'var(--kb-text-caption)', color: 'var(--kb-text-secondary)' }}>{caption}</span>
+        </div>
       </div>
     </Card>
   );

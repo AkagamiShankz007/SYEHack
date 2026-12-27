@@ -1,9 +1,8 @@
-import { useState, type ChangeEvent } from 'react';
-import { Card, HonestState, Toast } from './kit/index.tsx';
-import { setActiveBook } from '../lib/activeBook.ts';
+import { useRef, useState, type ChangeEvent } from 'react';
 import type { BookLine } from '../../../packages/contracts/index.ts';
-
+import { setActiveBook } from '../lib/activeBook.ts';
 import { API_BASE } from '../lib/apiBase.ts';
+import { Button, HonestState, Toast } from './kit/index.tsx';
 
 interface CaptureResult {
   bookId: string;
@@ -15,15 +14,22 @@ interface CaptureResult {
   lines?: BookLine[];
 }
 
-/**
- * F7 Camera OCR UI — uploads a book page photograph to Sarvam Document AI (Vision)
- * and segments the extracted text into lossless lines.
- */
-export function CameraViewfinder({ onCaptured }: { onCaptured?: () => void } = {}) {
+export function CameraViewfinder({
+  open = false,
+  onClose,
+  onCaptured,
+}: {
+  open?: boolean;
+  onClose?: () => void;
+  onCaptured?: () => void;
+}) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [status, setStatus] = useState<'idle' | 'capturing' | 'ready' | 'error'>('idle');
   const [result, setResult] = useState<CaptureResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  if (!open) return null;
 
   function showToast(msg: string) {
     setToast(msg);
@@ -76,40 +82,88 @@ export function CameraViewfinder({ onCaptured }: { onCaptured?: () => void } = {
   }
 
   return (
-    <Card title="Camera OCR & Viewfinder (F7)">
-      <p style={{ marginTop: 0, fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
-        Take or choose a photo of a book page to extract text with Sarvam Document AI (Vision).
-      </p>
+    <div className="kb-camera-modal" role="dialog" aria-modal="true" aria-label="Photo OCR">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+        <Button variant="secondary" onClick={onClose} aria-label="Close camera">
+          Close
+        </Button>
+        <strong style={{ fontSize: 'var(--kb-text-heading)', color: 'var(--kb-text-primary)' }}>
+          Photo OCR
+        </strong>
+        <span style={{ width: '68px' }} aria-hidden="true" />
+      </div>
+
+      <div className="kb-scan-frame">
+        <span className="kb-scan-corner kb-scan-corner--tl" aria-hidden="true" />
+        <span className="kb-scan-corner kb-scan-corner--tr" aria-hidden="true" />
+        <span className="kb-scan-corner kb-scan-corner--bl" aria-hidden="true" />
+        <span className="kb-scan-corner kb-scan-corner--br" aria-hidden="true" />
+
+        <div style={{ width: '100%', maxWidth: '280px', textAlign: 'center' }}>
+          {status === 'idle' ? (
+            <p style={{ margin: 0, fontSize: 'var(--kb-text-body)', color: 'var(--kb-text-secondary)' }}>
+              Align a book page inside the guides, then tap the shutter to scan with Sarvam Document AI.
+            </p>
+          ) : null}
+          {status === 'capturing' ? (
+            <HonestState status="loading" message="Reading page with Sarvam Document AI..." />
+          ) : null}
+          {status === 'error' && error ? (
+            <HonestState status="error" message={error} onRetry={() => fileInputRef.current?.click()} />
+          ) : null}
+          {status === 'ready' && result ? (
+            <div
+              style={{
+                padding: '12px',
+                borderRadius: 'var(--kb-radius)',
+                background: 'var(--kb-bg-raised)',
+                border: '1px solid var(--kb-accent-primary)',
+                textAlign: 'left',
+                fontSize: 'var(--kb-text-body)',
+              }}
+            >
+              <strong style={{ color: 'var(--kb-accent-primary)' }}>{result.title}</strong>
+              <p className="kb-mono" style={{ margin: '4px 0 0', fontSize: 'var(--kb-text-mono)', color: 'var(--kb-text-secondary)' }}>
+                {result.lineCount} lines · {result.quality} · {result.source}
+              </p>
+              {result.warnings.length > 0 ? (
+                <ul style={{ margin: '6px 0 0', paddingLeft: '18px', color: 'var(--kb-state-warning)', fontSize: 'var(--kb-text-caption)' }}>
+                  {result.warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
       <input
+        ref={fileInputRef}
         id="kb-camera-photo-input"
         name="cameraPhoto"
         type="file"
         accept="image/*"
         capture="environment"
         aria-label="Capture book page photo"
-        onChange={onPhotoUpload}
+        onChange={(e) => void onPhotoUpload(e)}
+        style={{ display: 'none' }}
       />
 
-      <div style={{ marginTop: '0.75rem' }}>
-        {status === 'capturing' && (
-          <HonestState status="loading" message="Reading page with Sarvam Document AI..." />
-        )}
-        {status === 'error' && error && <HonestState status="error" message={error} />}
-        {status === 'ready' && result && (
-          <div style={{ fontSize: 'var(--kb-text-sm)' }}>
-            <strong>{result.title}</strong> · {result.lineCount} lines · quality:{' '}
-            <code>{result.quality}</code> ({result.source})
-            {result.warnings.length > 0 ? (
-              <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.2rem', color: 'var(--kb-ink-muted)' }}>
-                {result.warnings.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        )}
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', paddingBottom: '12px' }}>
+        <button
+          type="button"
+          className="kb-shutter-btn"
+          disabled={status === 'capturing'}
+          onClick={() => fileInputRef.current?.click()}
+          aria-label="Take photo for OCR"
+        />
+        <span style={{ fontSize: 'var(--kb-text-caption)', color: 'var(--kb-text-muted)' }}>
+          {status === 'capturing' ? 'Scanning…' : 'Tap shutter to capture or choose image'}
+        </span>
       </div>
+
       <Toast message={toast} />
-    </Card>
+    </div>
   );
 }
