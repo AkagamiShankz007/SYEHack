@@ -106,6 +106,13 @@ export function ShareCompare() {
           ))}
         </ol>
       </Card>
+
+      <Card title="How we compare">
+        <p style={{ margin: 0, fontSize: 'var(--kb-text-body)', color: 'var(--kb-text-secondary)' }}>
+          Competitor figures are intentionally omitted until sourced public citations are supplied. Our own measured
+          numbers live on the <strong>Benchmark</strong> and <strong>Proof Wall</strong> screens.
+        </p>
+      </Card>
     </div>
   );
 }

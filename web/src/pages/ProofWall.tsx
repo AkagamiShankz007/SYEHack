@@ -16,15 +16,25 @@ interface RedTeamReport {
   }[];
 }
 
+interface BenchmarkSummary {
+  naiveLlm: { kappa: number; ece: number; falseInkRate: number; falseAmberRate: number };
+  full: { kappa: number; ece: number; falseInkRate: number; falseAmberRate: number };
+}
+
 export function ProofWall() {
   const [report, setReport] = useState<RedTeamReport | null>(null);
+  const [bench, setBench] = useState<BenchmarkSummary | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   async function runWall() {
     setStatus('loading');
     try {
-      const res = await apiFetch<RedTeamReport>('/api/redteam');
+      const [res, benchRes] = await Promise.all([
+        apiFetch<RedTeamReport>('/api/redteam'),
+        apiFetch<BenchmarkSummary>('/api/benchmark').catch(() => null),
+      ]);
       setReport(res);
+      setBench(benchRes);
       setStatus('ready');
     } catch {
       setStatus('error');
@@ -48,7 +58,7 @@ export function ProofWall() {
           />
         ) : (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--kb-space-3)', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
               <span className="kb-badge">
                 {report.passed}/{report.total} passed · {report.failed} failed
               </span>
@@ -61,10 +71,34 @@ export function ProofWall() {
                 Re-run 24 cases
               </Button>
             </div>
-            <ul style={{ paddingLeft: '1.1rem', margin: 0, fontSize: 'var(--kb-text-xs)', maxHeight: '260px', overflowY: 'auto' }}>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '280px', overflowY: 'auto' }}>
               {report.cases.map((c) => (
-                <li key={c.id}>
-                  <strong>{c.id}</strong> [{c.category}] {c.title} &rarr; <code>{c.label}</code> ({c.passed ? 'PASS' : 'FAIL'})
+                <li
+                  key={c.id}
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 'var(--kb-radius-sm)',
+                    background: 'var(--kb-bg-raised)',
+                    border: `1px solid ${c.passed ? 'var(--kb-border-subtle)' : 'var(--kb-state-error)'}`,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: 'var(--kb-text-caption)',
+                  }}
+                >
+                  <span>
+                    <strong className="kb-mono">{c.id}</strong> [{c.category}] {c.title} → <code className="kb-mono">{c.label}</code>
+                  </span>
+                  <span
+                    className="kb-mono"
+                    style={{
+                      fontWeight: 700,
+                      color: c.passed ? 'var(--kb-accent-primary)' : 'var(--kb-state-error)',
+                    }}
+                  >
+                    {c.passed ? 'PASS' : 'FAIL'}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -72,23 +106,39 @@ export function ProofWall() {
         )}
       </Card>
 
-      <Card title="Honesty & Weakness Card (Day 1)">
-        <p style={{ marginTop: 0, fontSize: 'var(--kb-text-sm)', color: 'var(--kb-ink-muted)' }}>
-          We never claim &ldquo;first&rdquo;, &ldquo;only&rdquo;, or an unmeasured memory benefit. Every number below will be
-          filled from Chiranth&rsquo;s Dec 29 double-blind benchmark run — never mocked or extrapolated.
-        </p>
-        <ul style={{ paddingLeft: '1.25rem', marginBottom: 0, fontSize: 'var(--kb-text-sm)' }}>
-          <li><strong>Calibration (&kappa; / ECE):</strong> Pending Dec 29 benchmark run.</li>
-          <li><strong>False-amber / false-ink rates:</strong> Pending Dec 29 benchmark run.</li>
-          <li><strong>Known limits:</strong> Clearing browser storage resets anonymous device ID and local streak; noisy rooms degrade word-timing hesitation features.</li>
-        </ul>
+      <Card title="Naive LLM vs Prism (measured)">
+        {!bench ? (
+          <p style={{ margin: 0, fontSize: 'var(--kb-text-body)', color: 'var(--kb-text-muted)' }}>
+            Connect to `/api/benchmark` to compare measured metrics. No numbers are hardcoded.
+          </p>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <div style={{ padding: '12px', borderRadius: 'var(--kb-radius)', border: '1px solid var(--kb-state-error)', background: 'var(--kb-state-error-bg)' }}>
+              <div className="kb-mono" style={{ fontSize: '10px', color: 'var(--kb-state-error)', fontWeight: 700 }}>NAIVE LLM</div>
+              <div className="kb-mono" style={{ marginTop: '6px', fontSize: 'var(--kb-text-mono)' }}>
+                κ: {bench.naiveLlm.kappa.toFixed(3)}<br />
+                ECE: {bench.naiveLlm.ece.toFixed(3)}<br />
+                false-ink: {bench.naiveLlm.falseInkRate.toFixed(3)}
+              </div>
+            </div>
+            <div style={{ padding: '12px', borderRadius: 'var(--kb-radius)', border: '1px solid var(--kb-accent-primary)', background: 'rgba(198,255,61,0.08)' }}>
+              <div className="kb-mono" style={{ fontSize: '10px', color: 'var(--kb-accent-primary)', fontWeight: 700 }}>PRISM FULL</div>
+              <div className="kb-mono" style={{ marginTop: '6px', fontSize: 'var(--kb-text-mono)' }}>
+                κ: {bench.full.kappa.toFixed(3)}<br />
+                ECE: {bench.full.ece.toFixed(3)}<br />
+                false-ink: {bench.full.falseInkRate.toFixed(3)}
+              </div>
+            </div>
+          </div>
+        )}
       </Card>
 
-      <Card title="Engineering Notes & Citations">
-        <ul style={{ paddingLeft: '1.25rem', marginBottom: 0, fontSize: 'var(--kb-text-sm)' }}>
-          <li><strong>Frozen Prism thresholds:</strong> 0.85 / 0.75 / 0.90 / 0.50; disagreement &rarr; amber, never ink.</li>
-          <li><strong>Stall &rarr; hint trigger:</strong> &ge; 5,000 ms pause; auxiliary hint models explicitly labelled.</li>
-          <li><strong>Memory scheduler:</strong> Acoustic-weighted FSRS (`ts-fsrs`).</li>
+      <Card title="What this can't do yet">
+        <ul style={{ paddingLeft: '18px', margin: 0, fontSize: 'var(--kb-text-body)', color: 'var(--kb-text-secondary)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <li>We never claim &ldquo;first&rdquo;, &ldquo;only&rdquo;, or an unmeasured memory benefit.</li>
+          <li>Live microphone STT, Bulbul v4 playback, Document AI OCR, and remote Prism scoring require a server-side <code>SARVAM_API_KEY</code>.</li>
+          <li>Clearing browser storage resets anonymous device ID and local offline queue.</li>
+          <li>Noisy rooms degrade acoustic hesitation word-timing features.</li>
         </ul>
       </Card>
     </div>

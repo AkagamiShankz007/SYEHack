@@ -242,3 +242,15 @@ npm run dev:web
 - **F13 (Thresholds & Evidence):** Frozen Prism thresholds (`0.500 / 0.750 / 0.850 / 0.900`) in `server/src/core/thresholds.ts` and verbatim quoted-sentence evidence extraction in `server/src/core/evidence.ts`. Marks never promote to `ink` without an exact quote from the source line.
 - **F2 (Marking Engine & UI):** `POST /api/mark` wired through `MarkPriorityQueue` (≤ 3 in flight, demo-lane priority via `x-lane: demo`) with deterministic fallback when `SARVAM_API_KEY` is unset or upstream fails. `<MarkBadge>` and `<EvidenceChip>` live under `web/src/components/marking/` and are mounted in `web/src/components/ReturningPage.tsx`.
 - **Tests:** Run `npm test` (27/27 passing).
+
+---
+
+## Final Status (All 3 Pods + Dark-First Mobile UI)
+
+- **Marking, Memory & Depth (Pod 1 — Chiranth):** F1–F4, F13–F15, F17, F19, F21–F26, F28, F43 + `bench/report.json` + `GET /api/benchmark` + `POST /api/preread` (F20).
+- **Capture, Session & Sound (Pod 2 — Akhilesh):** F6–F12, F16, F18, F27, F29, F38, F40, F45, F48, F51, F52 + `bench/load-report.json`.
+- **Habit, Story & Proof (Pod 3 — Arjun):** F5, F30–F34, F39, F44, F49 + Proof Wall, Share Compare, Habit Home, Episodes.
+- **UI:** Dark-first mobile-first PWA (`#0b0c0f` canvas, `#c6ff3d` accent, Plus Jakarta Sans / Literata / IBM Plex Mono) with 5 bottom tabs (`Home`, `Reader`, `Returning`, `Habit`, `Progress`) and a Menu sheet (`Episodes`, `Share`, `Proof Wall`, `Settings`, `Ops`, `Benchmark`).
+- **Verify:**
+  - `npm test` — 77/77 passing
+  - `npm run build:web` — clean TypeScript + Vite production build
