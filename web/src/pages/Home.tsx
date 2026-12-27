@@ -65,8 +65,10 @@ export function Home() {
     const deviceId = getDeviceId();
     fetch(`${API_BASE}/api/habit?deviceId=${encodeURIComponent(deviceId)}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: HabitState | null) => {
-        if (active && data) setHabit(data);
+      .then((data: Partial<HabitState> | null) => {
+        if (active && data && typeof data.streakDays === 'number' && typeof data.xp === 'number') {
+          setHabit(data as HabitState);
+        }
       })
       .catch(() => {
         if (active) setHabit(null);
