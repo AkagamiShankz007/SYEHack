@@ -26,6 +26,9 @@ import { getDeviceId } from '../lib/deviceId.ts';
 export function Settings() {
   const [lang, setLang] = useState<UiLang>('en');
   const [hinglishOn, setHinglishOn] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
+    document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
+  );
   const [queueCount, setQueueCount] = useState(() => getOfflineQueue().length);
   const [exportSessionId, setExportSessionId] = useState(() => {
     const active = getActiveBook();
@@ -96,6 +99,27 @@ export function Settings() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kb-space-4)' }}>
+      <Card title="Appearance">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+          <span style={{ fontSize: 'var(--kb-text-body)', color: 'var(--kb-text-secondary)' }}>
+            Theme: <strong style={{ color: 'var(--kb-text-primary)' }}>{theme === 'dark' ? 'Dark' : 'Light'}</strong>
+          </span>
+          <Button
+            variant="secondary"
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            onClick={() => {
+              const next = theme === 'dark' ? 'light' : 'dark';
+              setTheme(next);
+              document.documentElement.setAttribute('data-theme', next);
+              localStorage.setItem('kb-theme', next);
+              showToast(`Switched to ${next} mode`);
+            }}
+          >
+            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          </Button>
+        </div>
+      </Card>
+
       <Card title="Language & Bulbul v4 voice (F11)">
         <label
           htmlFor="kb-settings-lang"

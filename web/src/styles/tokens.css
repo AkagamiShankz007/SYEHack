@@ -84,6 +84,37 @@
   --kb-radius-pill: 999px;
 }
 
+/* Light Paper & Ink Theme Override */
+:root[data-theme='light'] {
+  --kb-bg-canvas: #fbf7ef;
+  --kb-bg-surface: #fffdf8;
+  --kb-bg-raised: #f2eadc;
+  --kb-bg-overlay: #e6dccb;
+  --kb-border-subtle: #dfd5c5;
+
+  --kb-text-primary: #1e1a16;
+  --kb-text-secondary: #5c5349;
+  --kb-text-muted: #8a7f73;
+
+  --kb-accent-primary: #1e1a16;
+  --kb-accent-on: #fbf7ef;
+
+  --kb-recall-ink: #1d4ed8;
+  --kb-recall-ink-bg: rgba(29, 78, 216, 0.1);
+  --kb-recall-amber: #b45309;
+  --kb-recall-amber-bg: #fef3c7;
+  --kb-recall-null: #5c5349;
+  --kb-recall-null-bg: #f2eadc;
+
+  --kb-state-error: #b91c1c;
+  --kb-state-error-bg: #fee2e2;
+  --kb-state-offline: #6d28d9;
+  --kb-state-offline-bg: #ede9fe;
+  --kb-state-warning: #c2410c;
+  --kb-state-warning-bg: #ffedd5;
+  color-scheme: light;
+}
+
 * {
   box-sizing: border-box;
 }
