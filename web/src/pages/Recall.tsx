@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { HintResult, MarkResult } from '../../../packages/contracts/index.ts';
 import { FIXTURE_BOOK_ID, FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
 import { HesitationHeatmap, type HeatmapSegment } from '../components/HesitationHeatmap.tsx';
+import { MicButton, type MicState } from '../components/MicButton.tsx';
 import { Button, Card, HonestState } from '../components/kit/index.tsx';
 import {
   ContradictionCard,
@@ -34,6 +35,9 @@ export function Recall() {
   const [answer, setAnswer] = useState('');
   const [status, setStatus] = useState<'idle' | 'marking' | 'done' | 'offline' | 'error'>('idle');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [micState, setMicState] = useState<MicState>('idle');
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const [mode, setMode] = useState<string | null>(null);
   const [marks, setMarks] = useState<MarkResult[]>([]);
   const [hint, setHint] = useState<HintResult | null>(null);
@@ -137,6 +141,97 @@ export function Recall() {
       enqueueOfflineItem('/api/mark', payload);
       setStatus('offline');
       setStatusMsg('Offline — recall queued locally for replay on reconnect.');
+    }
+  }
+
+  async function startMic() {
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setMicState('error');
+      setStatus('error');
+      setStatusMsg('Microphone API unavailable in this browser; type your recall instead.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        setMicState('marking');
+        try {
+          const buf = new Uint8Array(await blob.arrayBuffer());
+          let bin = '';
+          for (let i = 0; i < buf.length; i += 1) bin += String.fromCharCode(buf[i]);
+          const res = await fetch(`${API_BASE}/api/stt`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              audioBase64: btoa(bin),
+              mimeType: blob.type || 'audio/webm',
+            }),
+          });
+          const data = (await res.json().catch(() => ({}))) as {
+            transcript?: string;
+            words?: Array<{ word: string; startMs: number; endMs: number }>;
+            message?: string;
+            error?: string;
+          };
+          if (!res.ok || !data.transcript) {
+            setMicState('error');
+            setStatus('error');
+            setStatusMsg(data.message ?? data.error ?? 'Saaras transcription unavailable; type your recall.');
+            return;
+          }
+          setAnswer(data.transcript);
+          if (Array.isArray(data.words) && data.words.length > 0) {
+            const segments: HeatmapSegment[] = data.words.map((w, idx) => {
+              const prev = idx > 0 ? data.words![idx - 1] : null;
+              const gapBeforeMs = prev ? Math.max(0, w.startMs - prev.endMs) : 0;
+              const isLongPause = prev !== null && gapBeforeMs > 350;
+              const isFiller = /^(um|uh|er|hmm|like|matlab)$/i.test(w.word);
+              return {
+                word: w.word,
+                gapBeforeMs,
+                isLongPause,
+                isFiller,
+                intensity: Math.min(1, (isLongPause ? gapBeforeMs / 1000 : 0.1) + (isFiller ? 0.35 : 0)),
+              };
+            });
+            const totalGaps = Math.max(0, segments.length - 1);
+            const pauseRatio = totalGaps > 0 ? segments.filter((s) => s.isLongPause).length / totalGaps : 0;
+            const fillerRate = segments.filter((s) => s.isFiller).length / segments.length;
+            setHeatmap({
+              pauseRatio: Math.round(pauseRatio * 1000) / 1000,
+              fillerRate: Math.round(fillerRate * 1000) / 1000,
+              dropRate: 0,
+              hesit: Math.min(1, Math.round((pauseRatio * 0.5 + fillerRate * 0.25) * 1000) / 1000),
+              segments,
+            });
+          }
+          setMicState('idle');
+        } catch {
+          setMicState('error');
+          setStatus('offline');
+          setStatusMsg('Speech-to-text endpoint unreachable; type your recall instead.');
+        }
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setMicState('listening');
+    } catch {
+      setMicState('denied');
+      setStatus('error');
+      setStatusMsg('Microphone permission denied; type your recall instead.');
+    }
+  }
+
+  function stopMic() {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
     }
   }
 
@@ -321,14 +416,11 @@ export function Recall() {
           <Button variant="secondary" onClick={() => void requestHint()}>
             Stall hint (≥5 s)
           </Button>
-          <Button
-            variant="secondary"
-            disabled
-            title="Live microphone STT requires SARVAM_API_KEY + WS audio stream"
-            aria-label="Microphone recall (requires live Saaras STT)"
-          >
-            Mic
-          </Button>
+          <MicButton
+            state={micState}
+            onStart={() => void startMic()}
+            onStop={stopMic}
+          />
         </div>
 
         {status === 'marking' ? (

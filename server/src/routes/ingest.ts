@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { handleIngest as handleIntake } from './intake.ts';
 
-/** POST /api/ingest — clean pasted text or OCR page photos via Document AI Parse, then split into 200–300 word modules. */
-export async function handleIngest(_req: IncomingMessage, res: ServerResponse): Promise<void> {
-  res.writeHead(501, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ error: 'Not implemented: /api/ingest' }));
+/** Legacy POST/GET /api/ingest alias — delegates directly to the lossless /api/intake handler. */
+export async function handleIngest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  return handleIntake(req, res);
 }

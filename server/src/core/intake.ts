@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
 import { parseKindleClippings } from './kindle.ts';
 export { parseKindleClippings } from './kindle.ts';
+import { validateSafeIntakeUrl } from './ssrf.ts';
 import { parseDocumentImage } from '../sarvam/docai.ts';
 import type { BookLang, StoredBook } from './lineStore.ts';
 import { lineStore, reconstructText } from './lineStore.ts';
@@ -326,15 +327,11 @@ function validateNonEmptyText(text: string): string {
 }
 
 async function fetchUrlText(rawUrl: string): Promise<{ text: string; title: string }> {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    throw new IntakeError('INVALID_URL', `Invalid URL: ${rawUrl}`, 400);
+  const safe = validateSafeIntakeUrl(rawUrl);
+  if (!safe.ok) {
+    throw new IntakeError('INVALID_URL', safe.error, 400);
   }
-  if (!['http:', 'https:'].includes(parsed.protocol)) {
-    throw new IntakeError('INVALID_URL', 'Only http:// and https:// URLs are allowed.', 400);
-  }
+  const parsed = safe.url;
   if (isPaywalledUrl(rawUrl)) {
     throw new IntakeError(
       'PAYWALL_BLOCKED',

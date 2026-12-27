@@ -35,6 +35,9 @@ export function Read() {
   const [playing, setPlaying] = useState(false);
   const [audioStatus, setAudioStatus] = useState<'idle' | 'loading' | 'live' | 'fallback'>('idle');
   const [audioNote, setAudioNote] = useState<string | null>(null);
+  const [hinglishOn, setHinglishOn] = useState(false);
+  const [hinglishCache, setHinglishCache] = useState<Record<string, string>>({});
+  const [hinglishNote, setHinglishNote] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -172,6 +175,30 @@ export function Read() {
     };
   }, [playing, activeIndex, activeLine, lines.length, lang, voice.bulbulVoiceId]);
 
+  async function toggleHinglish() {
+    const next = !hinglishOn;
+    setHinglishOn(next);
+    setHinglishNote(null);
+    if (!next || !activeLine) return;
+    if (hinglishCache[activeLine.id]) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/translate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: activeLine.text, targetLang: 'hinglish', sourceLang: activeLine.lang }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { translated?: string; error?: string };
+      if (!res.ok || !data.translated) {
+        setHinglishNote(data.error ?? 'Mayura Hinglish unavailable; showing original text.');
+        return;
+      }
+      setHinglishCache((prev) => ({ ...prev, [activeLine.id]: data.translated as string }));
+      showToast('Mayura Hinglish ready');
+    } catch {
+      setHinglishNote('Translation requires network; showing original text.');
+    }
+  }
+
   function jumpToChapter(chapter: string) {
     const idx = lines.findIndex((l) => l.chapter === chapter);
     if (idx >= 0) {
@@ -239,6 +266,13 @@ export function Read() {
           >
             Next line
           </Button>
+          <Button
+            variant={hinglishOn ? 'primary' : 'secondary'}
+            onClick={() => void toggleHinglish()}
+            aria-pressed={hinglishOn}
+          >
+            {hinglishOn ? 'Hinglish: ON' : 'Hinglish'}
+          </Button>
           <select
             id="kb-reader-voice-select"
             name="readerVoice"
@@ -294,6 +328,9 @@ export function Read() {
       {audioStatus === 'fallback' && audioNote && (
         <HonestState status="error" message={audioNote} />
       )}
+      {hinglishOn && hinglishNote && (
+        <HonestState status="error" message={hinglishNote} />
+      )}
 
       <Card>
         <div
@@ -329,7 +366,7 @@ export function Read() {
                   fontWeight: isActive ? 600 : 400,
                 }}
               >
-                {line.text}
+                {hinglishOn && hinglishCache[line.id] ? hinglishCache[line.id] : line.text}
               </div>
             );
           })}
