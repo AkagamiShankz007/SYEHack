@@ -180,6 +180,72 @@ test('paywalled URLs are rejected and PDF without Sarvam key fails honestly', as
   }
 });
 
+test('remote PDF URLs (e.g. arxiv.org/pdf/...) route through Sarvam Document AI and never store raw %PDF bytes', async () => {
+  lineStore.clear();
+  clearIntakeJobs();
+  const prevKey = process.env.SARVAM_API_KEY;
+  const prevFetch = globalThis.fetch;
+
+  delete process.env.SARVAM_API_KEY;
+  globalThis.fetch = (async () =>
+    new Response(Buffer.from('%PDF-1.5\n1 0 obj\n<< /Filter /FlateDecode >>'), {
+      status: 200,
+      headers: { 'Content-Type': 'application/pdf' },
+    })) as typeof fetch;
+
+  try {
+    await assert.rejects(
+      () => ingestDocument({ mode: 'url', url: 'https://arxiv.org/pdf/1706.03762' }),
+      (err: unknown) =>
+        err instanceof IntakeError && err.code === 'SARVAM_KEY_MISSING' && err.status === 501,
+    );
+    assert.equal(lineStore.list().length, 0, 'Must never store raw PDF binary bytes');
+
+    process.env.SARVAM_API_KEY = 'test-pdf-url-key';
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('arxiv.org/pdf/')) {
+        return new Response(Buffer.from('%PDF-1.5 binary'), {
+          status: 200,
+          headers: { 'Content-Type': 'application/pdf' },
+        });
+      }
+      if (url.includes('/doc-ai/v1/job/parse')) {
+        return new Response(JSON.stringify({ job_id: 'pdf-url-job', status: 'completed' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('/results')) {
+        return new Response(
+          JSON.stringify({
+            documents: [
+              {
+                pages: [
+                  {
+                    page_num: 1,
+                    blocks: [{ reading_order: 1, text: 'Attention Is All You Need' }],
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('not found', { status: 404 });
+    }) as typeof fetch;
+
+    const result = await ingestDocument({ mode: 'url', url: 'https://arxiv.org/pdf/1706.03762' });
+    assert.equal(result.book.title, 'arXiv 1706.03762');
+    assert.equal(result.book.lines[0].text, 'Attention Is All You Need');
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevKey !== undefined) process.env.SARVAM_API_KEY = prevKey;
+    else delete process.env.SARVAM_API_KEY;
+  }
+});
+
 test('POST /api/intake and GET /api/intake/:id/status round-trip over HTTP', async () => {
   lineStore.clear();
   clearIntakeJobs();

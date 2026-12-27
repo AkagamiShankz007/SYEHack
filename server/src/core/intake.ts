@@ -366,8 +366,34 @@ async function fetchUrlText(rawUrl: string): Promise<{ text: string; title: stri
       502,
     );
   }
-  const contentType = response.headers.get('content-type') ?? '';
-  const body = await response.text();
+  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+  const isPdfUrl =
+    contentType.includes('application/pdf') ||
+    /\.pdf$/i.test(parsed.pathname) ||
+    (parsed.hostname === 'arxiv.org' && parsed.pathname.startsWith('/pdf/'));
+
+  const rawBuffer = Buffer.from(await response.arrayBuffer());
+  const hasPdfMagic = rawBuffer.subarray(0, 5).toString('ascii') === '%PDF-';
+
+  if (isPdfUrl || hasPdfMagic) {
+    if (!process.env.SARVAM_API_KEY) {
+      throw new IntakeError(
+        'SARVAM_KEY_MISSING',
+        'Remote PDF intake requires Sarvam Document AI (SARVAM_API_KEY not configured on server).',
+        501,
+      );
+    }
+    const baseName = parsed.pathname.split('/').pop() || 'document';
+    const filename = baseName.toLowerCase().endsWith('.pdf') ? baseName : `${baseName}.pdf`;
+    const title =
+      parsed.hostname === 'arxiv.org' && parsed.pathname.startsWith('/pdf/')
+        ? `arXiv ${parsed.pathname.replace('/pdf/', '').replace(/\.pdf$/i, '')}`
+        : filename;
+    const extracted = await parseDocumentImage(rawBuffer, filename, 'application/pdf');
+    return { text: validateNonEmptyText(extracted), title };
+  }
+
+  const body = rawBuffer.toString('utf8');
   if (contentType.includes('html') || contentType.includes('xml') || body.trim().startsWith('<')) {
     const titleMatch = body.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     const title = titleMatch ? stripHtml(titleMatch[1]).slice(0, 120) : parsed.hostname;
