@@ -153,6 +153,44 @@ export function Home() {
     });
   }
 
+  async function openBook(bookId: string) {
+    try {
+      const res = await fetch(`${API_BASE}/api/intake/books/${encodeURIComponent(bookId)}`);
+      if (!res.ok) {
+        setStatus('error');
+        setErrorMsg(t.statusError);
+        return;
+      }
+      const data = (await res.json()) as {
+        bookId: string;
+        title: string;
+        contentHash?: string;
+        lineCount: number;
+        lines: BookLine[];
+      };
+      setActiveBook({
+        bookId: data.bookId,
+        title: data.title,
+        lines: data.lines,
+        contentHash: data.contentHash,
+      });
+      setLastIngest({
+        id: data.bookId,
+        bookId: data.bookId,
+        title: data.title,
+        lineCount: data.lineCount,
+        byteLength: 0,
+        deduplicated: true,
+        contentHash: data.contentHash ?? '',
+      });
+      setStatus('ready');
+      showToast(`${t.statusReady}: ${data.lineCount} ${t.linesLabel}`);
+    } catch {
+      setStatus('offline');
+      setErrorMsg(t.statusOffline);
+    }
+  }
+
   function onFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (file) void handleFile(file);
@@ -217,6 +255,50 @@ export function Home() {
           </select>
         </div>
       </Card>
+
+      <section aria-labelledby="kb-shelf-title">
+        <h2 id="kb-shelf-title" style={{ margin: 0, fontSize: 'var(--kb-text-heading)' }}>
+          Public-Domain &amp; Ingested Shelf
+        </h2>
+        <p className="kb-mono" style={{ margin: '0 0 8px', fontSize: 'var(--kb-text-mono)', color: 'var(--kb-text-muted)' }}>
+          Auto-refreshed after ingest &amp; capture
+        </p>
+        <div className="kb-shelf">
+          {shelfBooks.length === 0 ? (
+            <div className="kb-book">
+              <div className="kb-book-cover">
+                <strong>Fixture Book</strong>
+                <span className="kb-mono">{FIXTURE_LINES.length} {t.linesLabel}</span>
+              </div>
+              <Button
+                onClick={() =>
+                  void submitIntake({
+                    mode: 'curated',
+                    explicitId: FIXTURE_BOOK_ID,
+                    title: `Fixture Book (${FIXTURE_LINES.length} lines)`,
+                    text: FIXTURE_LINES.map((l) => l.text).join('\n'),
+                  })
+                }
+              >
+                {t.shelfOpen}
+              </Button>
+            </div>
+          ) : (
+            shelfBooks.map((book) => (
+              <div key={book.bookId} className="kb-book">
+                <div className="kb-book-cover">
+                  <strong>{book.title}</strong>
+                  <span className="kb-mono">
+                    {book.lineCount} {t.linesLabel} · {book.source}
+                  </span>
+                  {book.author ? <span style={{ fontSize: 'var(--kb-text-caption)' }}>{book.author}</span> : null}
+                </div>
+                <Button onClick={() => void openBook(book.bookId)}>{t.shelfOpen}</Button>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
 
       {status === 'loading' && <HonestState status="loading" message={t.statusLoading} />}
       {status === 'error' && errorMsg && <HonestState status="error" message={errorMsg} />}
@@ -375,112 +457,6 @@ export function Home() {
         <p style={{ margin: 0, fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
           {t.intakeAudioFlagged}
         </p>
-      </Card>
-
-      <Card title="Public-Domain & Ingested Shelf">
-        <p className="kb-mono" style={{ margin: '-6px 0 10px', fontSize: '10px', color: 'var(--kb-text-muted)' }}>
-          Auto-refreshed after ingest &amp; capture
-        </p>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            gap: '8px',
-          }}
-        >
-          {shelfBooks.length === 0 ? (
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.5rem 0',
-              }}
-            >
-              <div>
-                <div style={{ fontWeight: 600, fontSize: 'var(--kb-text-sm)' }}>
-                  Fixture Book ({FIXTURE_LINES.length} {t.linesLabel})
-                </div>
-                <div style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
-                  {FIXTURE_BOOK_ID}
-                </div>
-              </div>
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  void submitIntake({
-                    mode: 'curated',
-                    explicitId: FIXTURE_BOOK_ID,
-                    title: `Fixture Book (${FIXTURE_LINES.length} lines)`,
-                    text: FIXTURE_LINES.map((l) => l.text).join('\n'),
-                  })
-                }
-              >
-                {t.shelfOpen}
-              </Button>
-            </div>
-          ) : (
-            shelfBooks.map((book) => (
-              <div
-                key={book.bookId}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '0.5rem 0',
-                  borderBottom: '1px solid var(--kb-border)',
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 'var(--kb-text-sm)' }}>{book.title}</div>
-                  <div style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-muted)' }}>
-                    {book.author ? `${book.author} · ` : ''}
-                    {book.lineCount} {t.linesLabel} · {book.source}
-                  </div>
-                </div>
-                <Button
-                  variant="secondary"
-                  onClick={async () => {
-                    const res = await fetch(`${API_BASE}/api/intake/books/${encodeURIComponent(book.bookId)}`);
-                    if (!res.ok) {
-                      setStatus('error');
-                      setErrorMsg(t.statusError);
-                      return;
-                    }
-                    const data = (await res.json()) as {
-                      bookId: string;
-                      title: string;
-                      contentHash?: string;
-                      lineCount: number;
-                      lines: BookLine[];
-                    };
-                    setActiveBook({
-                      bookId: data.bookId,
-                      title: data.title,
-                      lines: data.lines,
-                      contentHash: data.contentHash,
-                    });
-                    setLastIngest({
-                      id: data.bookId,
-                      bookId: data.bookId,
-                      title: data.title,
-                      lineCount: data.lineCount,
-                      byteLength: 0,
-                      deduplicated: true,
-                      contentHash: data.contentHash ?? '',
-                    });
-                    setStatus('ready');
-                    showToast(`${t.statusReady}: ${data.lineCount} ${t.linesLabel}`);
-                  }}
-                >
-                  {t.shelfOpen}
-                </Button>
-              </div>
-            ))
-          )}
-        </div>
       </Card>
 
       <Toast message={toast} />

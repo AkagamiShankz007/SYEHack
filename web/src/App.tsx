@@ -27,13 +27,22 @@ export type RouteId =
   | 'ops'
   | 'benchmark';
 
-const BOTTOM_TABS: { id: RouteId; label: string; icon: string }[] = [
-  { id: 'home', label: 'Home', icon: '⌂' },
-  { id: 'read', label: 'Reader', icon: '▤' },
-  { id: 'recall', label: 'Returning', icon: '◎' },
-  { id: 'habit', label: 'Habit', icon: '◆' },
-  { id: 'progress', label: 'Progress', icon: '▥' },
+const BOTTOM_TABS: { id: RouteId; label: string }[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'read', label: 'Reader' },
+  { id: 'recall', label: 'Returning' },
+  { id: 'habit', label: 'Habit' },
+  { id: 'progress', label: 'Progress' },
 ];
+
+/* 24x24 stroke paths, drawn in the tab's current colour. */
+const TAB_ICONS: Partial<Record<RouteId, string>> = {
+  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  read: 'M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zm0 0v14',
+  recall: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5',
+  habit: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 2-5 0 2 1 3 2 3 2-2 0-6 2-9z',
+  progress: 'M12 3a9 9 0 1 0 9 9h-9V3zm4 0a9 9 0 0 1 5 5h-5V3z',
+};
 
 const MENU_ROUTES: { id: RouteId; label: string; desc: string }[] = [
   { id: 'episodes', label: 'Episodes', desc: 'Chapter strip & recaps' },
@@ -102,9 +111,9 @@ export function App() {
               onClick={() => go(tab.id)}
               aria-current={activeTab ? 'page' : undefined}
             >
-              <span className="kb-tab-icon" aria-hidden="true">
-                {tab.icon}
-              </span>
+              <svg className="kb-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d={TAB_ICONS[tab.id]} />
+              </svg>
               <span>{tab.label}</span>
             </button>
           );
