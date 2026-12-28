@@ -50,7 +50,9 @@ const MIME_TYPES: Record<string, string> = {
 
 function getCorsHeaders(): Record<string, string> {
   const allowedOrigin = process.env.ALLOWED_ORIGIN?.trim();
-  if (!allowedOrigin) return {};
+  if (!allowedOrigin) {
+    return { 'Access-Control-Allow-Origin': '*' };
+  }
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
     Vary: 'Origin',
