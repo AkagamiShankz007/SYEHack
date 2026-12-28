@@ -204,10 +204,6 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
         await new Promise<void>((resolve) => {
           audio.onended = () => resolve();
           audio.onerror = () => resolve();
-          if (playStateRef.current === 'paused') {
-            resolve();
-            return;
-          }
           audio.play().catch(() => {
             setAudioNote('Browser blocked autoplay — tap Listen again.');
             resolve();
@@ -215,7 +211,7 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
         });
 
         // Wait cleanly if user paused mid-line.
-        while (playStateRef.current === 'paused' && cancelTokenRef.current === token) {
+        while ((playStateRef.current as 'stopped' | 'playing' | 'paused') === 'paused' && cancelTokenRef.current === token) {
           await new Promise((r) => setTimeout(r, 120));
         }
 

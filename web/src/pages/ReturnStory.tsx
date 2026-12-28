@@ -350,7 +350,8 @@ export function ReturnStory() {
       });
       if (res.ok) {
         const data = (await res.json()) as HintResult;
-        const cleanedServerHint = data.text ? stripMarkdownSymbols(data.text) : '';
+        const rawHint = data.payload?.text ?? data.payload?.caption ?? '';
+        const cleanedServerHint = rawHint ? stripMarkdownSymbols(rawHint) : '';
         const lowerHint = cleanedServerHint.toLowerCase();
         const lowerStart = cleanTargetText.toLowerCase().slice(0, 18);
         // Only show server hint if it's genuinely clean and not just echoing raw markdown or the opening words.
