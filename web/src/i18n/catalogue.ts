@@ -1,4 +1,4 @@
-export type UiLang = 'en' | 'hi' | 'kn' | 'ta' | 'te' | 'bn' | 'mr' | 'hinglish';
+export type UiLang = 'en' | 'hi' | 'kn' | 'ta' | 'te' | 'bn' | 'mr' | 'ml' | 'hinglish';
 
 export interface VoiceProfile {
   lang: UiLang;
@@ -15,6 +15,7 @@ export const VOICE_PROFILES: Record<UiLang, VoiceProfile> = {
   te: { lang: 'te', label: 'తెలుగు', bulbulVoiceId: 'kavitha_te_narration', scriptCode: 'te-IN' },
   bn: { lang: 'bn', label: 'বাংলা', bulbulVoiceId: 'roopa_bn_conversational', scriptCode: 'bn-IN' },
   mr: { lang: 'mr', label: 'मराठी', bulbulVoiceId: 'mrunal_mr_narration', scriptCode: 'mr-IN' },
+  ml: { lang: 'ml', label: 'മലയാളം', bulbulVoiceId: 'shubh_enhi_ads', scriptCode: 'ml-IN' },
   hinglish: { lang: 'hinglish', label: 'Hinglish', bulbulVoiceId: 'shubh_enhi_companion', scriptCode: 'hi-Latn' },
 };
 
@@ -342,6 +343,42 @@ const HINGLISH: StringCatalogue = {
   deduplicatedNote: 'Pehle se stored hai — wahi stable line IDs reuse hui.',
 };
 
+const ML: StringCatalogue = {
+  appName: 'കിതാബ് ബന്ദ്',
+  tagline: 'കുറച്ച് വായിക്കൂ, പുസ്തകം അടയ്ക്കൂ, ഓർമ്മയുള്ളത് പറയൂ.',
+  langLabel: 'ഭാഷയും ശബ്ദവും',
+  voiceReady: 'ശബ്ദം തയ്യാറാണ്',
+  streakHeading: 'ദൈനംദിന വായന',
+  streakUnavailable: 'ഹാബിറ്റ് സെർവർ ലഭ്യമല്ല; പ്രാദേശിക വായന തുടരാം.',
+  intakeFileTitle: 'പുസ്തകമോ ഫയലോ അപ്‌ലോഡ് ചെയ്യുക',
+  intakeFileHint: 'EPUB, PDF, TXT, DOCX, DOC, MD, RTF, AZW3, AZW, MOBI',
+  intakeFileDrop: 'ഫയൽ ഇവിടെ ഇടുക അല്ലെങ്കിൽ ഉപകരണത്തിൽ നിന്ന് തിരഞ്ഞെടുക്കുക',
+  intakePasteTitle: 'ടെക്സ്റ്റ് പേസ്റ്റ് ചെയ്യുക',
+  intakePastePlaceholder: 'ഒരു ഭാഗമോ അധ്യായമോ ഇവിടെ പേസ്റ്റ് ചെയ്യുക...',
+  intakePasteAction: 'ടെക്സ്റ്റ് ചേർക്കുക',
+  intakeUrlTitle: 'URL അല്ലെങ്കിൽ arXiv ചേർക്കുക',
+  intakeUrlPlaceholder: 'https://arxiv.org/abs/...',
+  intakeUrlAction: 'ലിങ്ക് എടുക്കുക',
+  intakeCameraTitle: 'ഫോട്ടോയും ലൈവ് സ്കാനും',
+  intakeCameraAction: 'ഫോട്ടോ OCR',
+  intakeLiveScanAction: 'ലൈവ് സ്കാൻ',
+  intakeCameraPending: 'ക്യാമറ OCR ഉം ലൈവ് സ്കാനും Sarvam Document AI വഴി ലഭ്യമാണ്.',
+  intakeKindleTitle: 'Kindle ക്ലിപ്പിംഗ്സ്',
+  intakeKindleHint: 'My Clippings.txt ഹൈലൈറ്റുകൾ ഇംപോർട്ട് ചെയ്യുക',
+  intakeKindleAction: 'ക്ലിപ്പിംഗ്സ് ചേർക്കുക',
+  intakeAudioTitle: 'ഓഡിയോബുക്ക് / ലെക്ചർ ഓഡിയോ',
+  intakeAudioFlagged: 'ഫീച്ചർ ഫ്ലാഗിന് കീഴിൽ — ഇതുവരെ സജീവമല്ല.',
+  shelfTitle: 'പബ്ലിക്-ഡൊമെയ്ൻ ഷെൽഫ്',
+  shelfOpen: 'പുസ്തകം തുറക്കുക',
+  statusLoading: 'നഷ്ടമില്ലാതെ ചേർക്കുന്നു...',
+  statusEmpty: 'ഇതുവരെ ഒന്നും ചേർത്തിട്ടില്ല. മുകളിൽ നിന്ന് ഒരു പുസ്തകം തിരഞ്ഞെടുക്കുക.',
+  statusReady: 'വായിക്കാൻ തയ്യാർ',
+  statusError: 'ഇൻപുട്ട് ചേർക്കാൻ കഴിഞ്ഞില്ല',
+  statusOffline: 'ഓഫ്‌ലൈൻ — പേസ്റ്റും ഷെൽഫും ലഭ്യമാണ്; URL-ന് നെറ്റ്‌വർക്ക് വേണം.',
+  linesLabel: 'വരികൾ',
+  deduplicatedNote: 'ഇതിനകം ഉണ്ട് — അതേ സ്ഥിര ലൈൻ ID ഉപയോഗിച്ചു.',
+};
+
 export const CATALOGUE: Record<UiLang, StringCatalogue> = {
   en: EN,
   hi: HI,
@@ -350,6 +387,7 @@ export const CATALOGUE: Record<UiLang, StringCatalogue> = {
   te: TE,
   bn: BN,
   mr: MR,
+  ml: ML,
   hinglish: HINGLISH,
 };
 
@@ -361,6 +399,7 @@ export const SUPPORTED_UI_LANGS: UiLang[] = [
   'te',
   'bn',
   'mr',
+  'ml',
   'hinglish',
 ];
 

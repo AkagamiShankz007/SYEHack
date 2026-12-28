@@ -7,8 +7,8 @@ import {
   switchLanguageAndVoice,
 } from '../web/src/i18n/catalogue.ts';
 
-test('8-language UI catalogue has 100% key parity and non-empty strings', () => {
-  assert.equal(SUPPORTED_UI_LANGS.length, 8);
+test('9-language UI catalogue has 100% key parity and non-empty strings', () => {
+  assert.equal(SUPPORTED_UI_LANGS.length, 9);
   const enKeys = Object.keys(CATALOGUE.en).sort();
 
   for (const lang of SUPPORTED_UI_LANGS) {

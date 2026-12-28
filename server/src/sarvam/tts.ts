@@ -16,6 +16,7 @@ const LANG_CODE_MAP: Record<string, string> = {
   te: 'te-IN',
   bn: 'bn-IN',
   mr: 'mr-IN',
+  ml: 'ml-IN',
   hinglish: 'hi-IN',
 };
 
@@ -29,6 +30,7 @@ export const BULBUL_DEFAULT_SPEAKERS: Record<string, string> = {
   te: 'kavitha_te_narration',
   bn: 'roopa_bn_conversational',
   mr: 'mrunal_mr_narration',
+  ml: 'shubh_enhi_ads',
   hinglish: 'shubh_enhi_ads',
 };
 

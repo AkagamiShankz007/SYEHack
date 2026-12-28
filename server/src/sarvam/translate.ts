@@ -8,6 +8,7 @@ const LANG_CODE_MAP: Record<string, string> = {
   te: 'te-IN',
   bn: 'bn-IN',
   mr: 'mr-IN',
+  ml: 'ml-IN',
   hinglish: 'hi-IN',
 };
 
