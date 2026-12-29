@@ -47,7 +47,7 @@ const TABS: { id: MainTab; label: string }[] = [
   { id: 'path', label: 'Today' },
   { id: 'reader', label: 'Reader' },
   { id: 'return', label: 'Tell' },
-  { id: 'play', label: 'Play' },
+  { id: 'play', label: 'Lie' },
   { id: 'books', label: 'Books' },
   { id: 'me', label: 'Me' },
 ];
