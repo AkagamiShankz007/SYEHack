@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0b0c0f" />
     <title>Kitaab Band</title>
-    <link rel="icon" type="image/jpeg" href="/logo.jpg" />
-    <link rel="apple-touch-icon" href="/logo.jpg" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -37,9 +37,9 @@
       .logo {
         width: clamp(120px, 24vw, 180px);
         height: clamp(120px, 24vw, 180px);
-        border-radius: 28px;
-        object-fit: cover;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+        border-radius: 0;
+        object-fit: contain;
+        filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.5));
       }
 
       h1 {
@@ -82,7 +82,7 @@
     </style>
   </head>
   <body>
-    <img class="logo" src="/logo.jpg" alt="Kitaab Band logo" />
+    <img class="logo" src="/logo.png" alt="Kitaab Band logo" />
     <h1>Kitaab Band</h1>
     <a
       class="cta"

@@ -132,7 +132,7 @@ export function App() {
       <header className="kbj-topbar">
         <div className="kbj-stats" style={{ alignItems: 'center' }}>
           <img
-            src="/logo.jpg"
+            src="/logo.png"
             alt="Kitaab Band"
             width={28}
             height={28}

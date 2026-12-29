@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="landing/logo.jpg" alt="Kitaab Band logo" width="140" />
+  <img src="landing/logo.png" alt="Kitaab Band logo" width="140" />
 </p>
 
 # Kitaab Band
