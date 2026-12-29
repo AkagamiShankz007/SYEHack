@@ -4,14 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       api_url:
-        description: "Backend HTTPS URL (e.g. https://kitaab-band.onrender.com)"
+        description: "Backend HTTPS URL (e.g. https://syehack.onrender.com)"
         required: false
-        default: ""
+        default: "https://syehack.onrender.com"
   push:
     branches: [main]
     paths:
       - "web/**"
       - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -33,7 +36,7 @@ jobs:
 
       - name: Build web bundle
         env:
-          VITE_API_URL: ${{ inputs.api_url || vars.VITE_API_URL || '' }}
+          VITE_API_URL: ${{ inputs.api_url || vars.VITE_API_URL || 'https://syehack.onrender.com' }}
         run: npm --prefix web run build
 
       - name: Sync Capacitor Android project
@@ -46,9 +49,21 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
+      - name: Rename APK for direct download
+        run: cp web/android/app/build/outputs/apk/debug/app-debug.apk kitaab-band.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: kitaab-band-debug-apk
-          path: web/android/app/build/outputs/apk/debug/app-debug.apk
+          path: kitaab-band.apk
           retention-days: 14
+
+      - name: Publish direct download release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: Kitaab Band Android APK
+          body: Direct installable Android APK built automatically from main (connected to https://syehack.onrender.com).
+          prerelease: false
+          files: kitaab-band.apk
