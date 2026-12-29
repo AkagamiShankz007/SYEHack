@@ -27,6 +27,13 @@ const STICKER_ICONS = new Set([
   'star',
   'sun',
   'moon',
+  'arrow-right',
+  'nav-today',
+  'nav-reader',
+  'nav-tell',
+  'nav-play',
+  'nav-books',
+  'nav-me',
 ]);
 
 /* Fallback crisp stroke SVGs for minimal UI glyphs without sticker art */
@@ -67,6 +74,13 @@ export type IconName =
   | 'star'
   | 'sun'
   | 'moon'
+  | 'arrow-right'
+  | 'nav-today'
+  | 'nav-reader'
+  | 'nav-tell'
+  | 'nav-play'
+  | 'nav-books'
+  | 'nav-me'
   | 'check'
   | 'x';
 

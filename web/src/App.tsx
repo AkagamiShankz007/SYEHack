@@ -21,64 +21,19 @@ import { Ops } from './pages/Ops.tsx';
 export type MainTab = 'path' | 'reader' | 'return' | 'play' | 'books' | 'me';
 
 function NavIcon({ id }: { id: MainTab }) {
-  const props = {
-    className: 'kbj-nav-icon',
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 2,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    'aria-hidden': true,
-  };
-
   switch (id) {
     case 'path':
-      return (
-        <svg {...props}>
-          <circle cx="6" cy="18.5" r="2.2" />
-          <circle cx="18" cy="5.5" r="2.2" />
-          <path d="M8.2 18.5H13a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h4.8" />
-        </svg>
-      );
+      return <Icon name="nav-today" size={24} />;
     case 'reader':
-      return (
-        <svg {...props}>
-          <path d="M12 6.5A4.2 4.2 0 0 0 7.8 4H4.2A1.7 1.7 0 0 0 2.5 5.7v11.6A1.7 1.7 0 0 0 4.2 19h3.6A4.2 4.2 0 0 1 12 20.5" />
-          <path d="M12 6.5A4.2 4.2 0 0 1 16.2 4h3.6a1.7 1.7 0 0 1 1.7 1.7v11.6a1.7 1.7 0 0 1-1.7 1.7h-3.6A4.2 4.2 0 0 0 12 20.5" />
-          <path d="M12 6.5v14" />
-        </svg>
-      );
+      return <Icon name="nav-reader" size={24} />;
     case 'return':
-      return (
-        <svg {...props}>
-          <path d="M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.2" />
-          <path d="M3.5 3.5v4.7h4.7" />
-        </svg>
-      );
+      return <Icon name="nav-tell" size={24} />;
     case 'play':
-      return (
-        <svg {...props}>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M10 8.5l6 3.5-6 3.5z" />
-        </svg>
-      );
+      return <Icon name="nav-play" size={24} />;
     case 'books':
-      return (
-        <svg {...props}>
-          <path d="M4 19.5V5.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v14" />
-          <path d="M10.5 19.5V4.5a1 1 0 0 1 1-1H14a1 1 0 0 1 1 1v15" />
-          <path d="M17.2 19.5l-1.5-11.8a1 1 0 0 1 .9-1.1l2.2-.3a1 1 0 0 1 1.1.9l1.5 12.3" />
-          <path d="M3 19.5h19" />
-        </svg>
-      );
+      return <Icon name="nav-books" size={24} />;
     case 'me':
-      return (
-        <svg {...props}>
-          <circle cx="12" cy="8" r="3.8" />
-          <path d="M4.8 19.5a7.2 7.2 0 0 1 14.4 0" />
-        </svg>
-      );
+      return <Icon name="nav-me" size={24} />;
   }
 }
 
