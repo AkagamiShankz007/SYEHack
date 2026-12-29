@@ -337,6 +337,7 @@ h2 {
 .badges-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
   margin-bottom: 18px;
 }
@@ -344,58 +345,20 @@ h2 {
 .get-badge {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  padding: 8px 16px;
-  border-radius: 14px 18px 16px 14px;
-  border: 3px solid var(--ink);
   text-decoration: none;
-  box-shadow: 4px 4px 0 var(--shadow-hatch);
+  border-radius: 12px;
   transition: transform 0.14s ease;
-  transform: rotate(0.6deg);
+}
+
+.get-badge img {
+  display: block;
+  height: 58px;
+  width: auto;
+  border-radius: 10px;
 }
 
 .get-badge:hover {
-  transform: translateY(-2px) rotate(0.6deg);
-}
-
-.get-badge--github {
-  background: var(--paper-2);
-  color: var(--cobalt);
-}
-
-.get-badge--android {
-  background: var(--leaf);
-  color: #121829;
-}
-
-.badge-circle {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 2.5px solid currentColor;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.badge-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.05;
-}
-
-.badge-small {
-  font-family: var(--font-label);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.badge-big {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 800;
+  transform: translateY(-2px);
 }
 
 .chips {
