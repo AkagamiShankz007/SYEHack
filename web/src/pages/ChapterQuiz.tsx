@@ -3,7 +3,6 @@ import { API_BASE } from '../lib/apiBase.ts';
 import { registerActiveAudio, registerAudioStopListener } from '../lib/audioControl.ts';
 import type { JourneyNode } from '../lib/journeyProgress.ts';
 import { VOICE_PROFILES, type UiLang } from '../i18n/catalogue.ts';
-import { IconCheckCheck, IconCheckCircle, IconMic, IconSparkles, IconStop, IconVolume } from '../components/Icons.tsx';
 
 interface QuizQuestion {
   q: string;
@@ -337,7 +336,7 @@ export function ChapterQuiz({
                 }}
               />
             ))}
-            <span className="kbj-pop" style={{ display: 'inline-flex', color: 'var(--kb-accent-primary)' }}><IconCheckCheck size={56} /></span>
+            <span style={{ fontSize: '64px' }} className="kbj-pop">🎉</span>
           </div>
           <h1 style={{ margin: 0, fontSize: '30px', fontWeight: 800 }}>Chapter Finished!</h1>
           <p style={{ margin: 0, color: 'var(--kb-text-secondary)', fontSize: '16px' }}>
@@ -402,7 +401,7 @@ export function ChapterQuiz({
               className={`kbj-btn ${audioBusy ? 'kbj-btn--danger' : 'kbj-btn--ink'}`}
               onClick={() => void listenOrStop()}
             >
-              {audioBusy ? <><IconStop size={16} /> Stop audio</> : <><IconVolume size={18} /> Listen to this part</>}
+              {audioBusy ? '⏹ Stop audio' : '🔊 Listen to this part'}
             </button>
             {audioNote ? (
               <div style={{ fontSize: '14px', color: 'var(--kb-text-secondary)', textAlign: 'center' }}>
@@ -425,14 +424,14 @@ export function ChapterQuiz({
               ))}
             </div>
             <button type="button" className="kbj-btn" onClick={() => void loadQuiz()}>
-              <IconSparkles size={18} /> I finished reading — Quiz me!
+              ✨ I finished reading — Quiz me!
             </button>
           </>
         ) : null}
 
         {phase === 'loading' ? (
           <div className="kbj-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px', color: 'var(--kb-accent-primary)' }}><IconSparkles size={40} /></div>
+            <div style={{ fontSize: '44px', marginBottom: '10px' }}>✨</div>
             <div style={{ fontSize: '18px', fontWeight: 800 }}>Making your quiz…</div>
             <div style={{ fontSize: '14px', color: 'var(--kb-text-secondary)', marginTop: '6px' }}>
               Based on what you just read
@@ -505,7 +504,7 @@ export function ChapterQuiz({
               className={`kbj-btn ${recording ? 'kbj-btn--danger' : 'kbj-btn--secondary'}`}
               onClick={() => void toggleMic()}
             >
-              {recording ? <><IconStop size={16} /> Stop speaking</> : <><IconMic size={18} /> Speak a quick summary</>}
+              {recording ? '⏹ Stop speaking' : '🎤 Speak a quick summary'}
             </button>
             <textarea
               rows={3}
@@ -548,7 +547,7 @@ export function ChapterQuiz({
               color: feedback.kind === 'good' ? 'var(--kb-accent-primary)' : 'var(--kb-state-error)',
             }}
           >
-            {feedback.kind === 'good' ? <><IconCheckCircle size={18} /> </> : '❤️ '}
+            {feedback.kind === 'good' ? '✅ ' : '💛 '}
             {feedback.title}
           </div>
           <div style={{ fontSize: '15px', lineHeight: 1.4 }}>{feedback.detail}</div>
