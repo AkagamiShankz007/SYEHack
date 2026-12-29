@@ -19,7 +19,7 @@ export interface WeeklyRetentionReport {
 }
 
 /**
- * F38 — Scheduled aggregation over live session and lineStore data.
+ * F38, Scheduled aggregation over live session and lineStore data.
  * Never fabricates numbers: every field traces directly to measured server state.
  */
 export function buildWeeklyRetentionReport(): WeeklyRetentionReport {

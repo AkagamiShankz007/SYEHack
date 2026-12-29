@@ -200,7 +200,7 @@ export function ChapterQuiz({
       const data = (await res.json().catch(() => ({}))) as { audioBase64?: string; mimeType?: string };
       if (audioTokenRef.current !== token) return;
       if (!res.ok || !data.audioBase64) {
-        setAudioNote('Voice is taking a break — enjoy reading at your own pace!');
+        setAudioNote('Voice is taking a break, so enjoy reading at your own pace!');
         setAudioBusy(false);
         return;
       }
@@ -230,7 +230,7 @@ export function ChapterQuiz({
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia) {
-      setRetellFeedback('Mic not available here — typing works great!');
+      setRetellFeedback('Mic is not available here, so typing works great!');
       return;
     }
     try {
@@ -254,16 +254,16 @@ export function ChapterQuiz({
           });
           const data = (await res.json().catch(() => ({}))) as { transcript?: string };
           if (data.transcript) setRetell(data.transcript);
-          else setRetellFeedback('Could not hear clearly — try typing below!');
+          else setRetellFeedback('Could not hear clearly, so try typing below!');
         } catch {
-          setRetellFeedback('Voice typing is offline — type below!');
+          setRetellFeedback('Voice typing is offline, so type below!');
         }
       };
       recorderRef.current = rec;
       rec.start();
       setRecording(true);
     } catch {
-      setRetellFeedback('Mic blocked — type a short summary below!');
+      setRetellFeedback('Mic is blocked, so type a short summary below!');
     }
   }
 
@@ -425,7 +425,7 @@ export function ChapterQuiz({
               ))}
             </div>
             <button type="button" className="kbj-btn" onClick={() => void loadQuiz()}>
-              <Icon name="sparkles" size={16} /> I finished reading — Quiz me!
+              <Icon name="sparkles" size={16} /> I finished reading, so quiz me!
             </button>
           </>
         ) : null}
@@ -498,7 +498,7 @@ export function ChapterQuiz({
               In your own words, what happened?
             </h1>
             <p style={{ margin: 0, fontSize: '15px', color: 'var(--kb-text-secondary)' }}>
-              No need to memorize word-for-word — just share the gist!
+              No need to memorize word for word, just share the gist!
             </p>
             <button
               type="button"

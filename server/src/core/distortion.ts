@@ -2,7 +2,7 @@ import { tokenizeContentWords } from './evidence.ts';
 import { detectNumberOrQuoteDrift } from './numberLock.ts';
 
 /**
- * Distortion taxonomy classifier (F19 — 6 classes).
+ * Distortion taxonomy classifier (F19, 6 classes).
  * Classifies how a reader's spoken recall diverged from the book line.
  */
 

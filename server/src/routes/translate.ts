@@ -19,7 +19,7 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
-/** POST /api/translate — Mayura translation / Hinglish code-mixed transliteration (F10). */
+/** POST /api/translate, Mayura translation / Hinglish code-mixed transliteration (F10). */
 export async function handleTranslate(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if ((req.method ?? 'GET') !== 'POST') {
     sendJson(res, 405, { error: 'Use POST /api/translate' });

@@ -139,7 +139,7 @@ const HEADING_STOP_WORDS = new Set([
 export function stripTitlePunctuation(raw: string): string {
   return raw
     .replace(/[*_`~#>|[\]{}()]+/g, ' ')
-    .replace(/[:;.,!?'"“”‘’/\\—–-]+/g, ' ')
+    .replace(/[:;.,!?'"“”‘’/\\, –-]+/g, ' ')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();

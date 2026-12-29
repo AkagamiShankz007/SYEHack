@@ -74,7 +74,7 @@ export function CameraViewfinder({
       }
       setStatus('ready');
       onCaptured?.();
-      showToast(`${data.lineCount} lines extracted — open Reader tab`);
+      showToast(`${data.lineCount} lines extracted, open Reader tab`);
     } catch (err) {
       setStatus('error');
       setError(err instanceof Error ? err.message : 'Capture endpoint unreachable.');

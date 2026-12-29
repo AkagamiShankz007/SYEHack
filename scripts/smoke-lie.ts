@@ -1,5 +1,5 @@
 /**
- * S2 smoke script — generates a lie for a sample section and runs all 4 verification outcomes.
+ * S2 smoke script, generates a lie for a sample section and runs all 4 verification outcomes.
  */
 import { generateLie, validateLie, verifyLieCorrection } from '../server/src/core/lie.ts';
 import { getRegisteredBook, registerSampleBooks } from '../server/src/core/sampleBooks.ts';

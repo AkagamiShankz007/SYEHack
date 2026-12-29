@@ -41,7 +41,7 @@ interface BenchmarkSummary {
 }
 
 /**
- * F45 + F29 — Live Ops dashboard reading /api/metrics, Chiranth's /api/benchmark,
+ * F45 + F29, Live Ops dashboard reading /api/metrics, Chiranth's /api/benchmark,
  * and offering a one-tap deterministic replay verification button.
  */
 export function Ops() {
@@ -152,10 +152,10 @@ export function Ops() {
       {benchmark?.full ? (
         <Card title="Calibration ledger (Chiranth benchmark)">
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', fontSize: 'var(--kb-text-xs)' }}>
-            <span>κ: <strong>{benchmark.full.kappa ?? '—'}</strong></span>
-            <span>ECE: <strong>{benchmark.full.ece ?? '—'}</strong></span>
-            <span>false-amber: <strong>{benchmark.full.falseAmberRate ?? '—'}</strong></span>
-            <span>false-ink: <strong>{benchmark.full.falseInkRate ?? '—'}</strong></span>
+            <span>κ: <strong>{benchmark.full.kappa ?? 'n/a'}</strong></span>
+            <span>ECE: <strong>{benchmark.full.ece ?? 'n/a'}</strong></span>
+            <span>false-amber: <strong>{benchmark.full.falseAmberRate ?? 'n/a'}</strong></span>
+            <span>false-ink: <strong>{benchmark.full.falseInkRate ?? 'n/a'}</strong></span>
           </div>
         </Card>
       ) : null}

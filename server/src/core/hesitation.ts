@@ -45,7 +45,7 @@ function normalizeWord(word: string): string {
 }
 
 /**
- * F16 — Acoustic hesitation signal from raw Saaras v4 word timings:
+ * F16, Acoustic hesitation signal from raw Saaras v4 word timings:
  * - pause > 350 ms ratio
  * - filler rate
  * - drop-rate relative to expected book text (when provided)

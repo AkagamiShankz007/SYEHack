@@ -18,7 +18,7 @@ export interface TranslateOptions {
   model?: 'mayura:v1' | 'sarvam-translate:v1';
 }
 
-/** Mayura — translation and Hinglish code-mixed transliteration across Indian languages (F10). */
+/** Mayura, translation and Hinglish code-mixed transliteration across Indian languages (F10). */
 export async function translateText(
   text: string,
   targetLang: string,

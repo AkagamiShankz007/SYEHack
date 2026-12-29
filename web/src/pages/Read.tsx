@@ -20,7 +20,7 @@ interface BookMeta {
 }
 
 /**
- * F9 Reader View — reads the active ingested/captured book (or any book from
+ * F9 Reader View, reads the active ingested/captured book (or any book from
  * /api/intake/books) with live Bulbul v4 audio playback via POST /api/audio and
  * honest fallback to local line highlighting when TTS is unavailable.
  */

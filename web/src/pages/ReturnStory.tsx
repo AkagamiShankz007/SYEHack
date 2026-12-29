@@ -238,14 +238,14 @@ export function ReturnStory() {
         },
         onError: () => {
           cleanupMedia();
-          setError('Microphone blocked — type instead.');
+          setError('Microphone is blocked, so type instead.');
         },
       });
       micRef.current = handle;
       setListening(true);
     } catch {
       cleanupMedia();
-      setError('Microphone blocked — type instead.');
+      setError('Microphone is blocked, so type instead.');
     }
   }
 
@@ -333,7 +333,7 @@ export function ReturnStory() {
 
         {round === 2 && (
           <div style={{ marginTop: '10px', fontSize: '13px', fontWeight: 700, color: 'var(--kb-accent-primary)' }}>
-            Round 2 — try the {activeLines.length} lines you missed
+            Round 2: try the {activeLines.length} lines you missed
           </div>
         )}
       </div>
@@ -490,7 +490,7 @@ export function ReturnStory() {
                   <div style={{ fontSize: '13px', fontWeight: 700, color: '#fca5a5' }}>
                     {lock.kind === 'number'
                       ? `You said ${lock.said}. The line says ${lock.text}.`
-                      : 'Quote lock — that quote is not in the text.'}
+                      : 'Quote lock: that quote is not in the text.'}
                   </div>
                 )}
                 {r?.evidence && (

@@ -1,4 +1,4 @@
-# Kitaab Band — Submission Answers
+# Kitaab Band, Submission Answers
 
 - **Project name:** Kitaab Band
 - **Track:** Read More Books (Sarvam Year-End Hackathon)

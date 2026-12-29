@@ -2,7 +2,7 @@ import type { HintRequest, HintResult } from '../../../packages/contracts/index.
 import { getWhisperHint, STALL_HINT_THRESHOLD_MS } from './whisperHint.ts';
 
 /**
- * Image / visual hint engine (F23 — signature feature).
+ * Image / visual hint engine (F23, signature feature).
  *
  * Privacy: accepts ONLY HintRequest (stalled sentence + bookId, never full transcript).
  * Auxiliary model rule: always sets auxiliaryModel clearly so Sarvam remains the core stack.

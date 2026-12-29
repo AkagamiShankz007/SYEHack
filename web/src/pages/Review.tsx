@@ -77,7 +77,7 @@ export function Review() {
       {status === 'offline' ? (
         <HonestState
           status="offline"
-          message="Progress backend unreachable — showing empty states instead of fake counts."
+          message="Progress backend unreachable, showing empty states instead of fake counts."
         />
       ) : null}
 

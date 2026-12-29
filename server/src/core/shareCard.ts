@@ -27,7 +27,7 @@ function escapeXml(text: string): string {
 
 /**
  * F39: Renders a 1080x1350 Memory Fingerprint share card (SVG) from real session marks.
- * Never fabricates numbers — all counts and accuracy trace directly to `marks`.
+ * Never fabricates numbers, all counts and accuracy trace directly to `marks`.
  */
 export function generateMemoryFingerprintCard(input: ShareCardPayload): ShareCardOutput {
   const total = input.marks.length;

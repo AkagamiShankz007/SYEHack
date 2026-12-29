@@ -10,7 +10,7 @@ export interface CrossLingualPreparation {
 }
 
 /**
- * F27 — Cross-lingual recall helper (e.g., read EN -> speak HI/KN/TA).
+ * F27, Cross-lingual recall helper (e.g., read EN -> speak HI/KN/TA).
  * Translates spoken recall into the passage language via Mayura when SARVAM_API_KEY is set,
  * or passes through honestly with a warning when running offline/without key.
  */

@@ -84,7 +84,7 @@ export function extractTextFromResults(data: unknown): string {
 }
 
 /**
- * Document AI (Sarvam Vision) — submit a book page photo or PDF,
+ * Document AI (Sarvam Vision): submit a book page photo or PDF,
  * poll async job status until completion, and extract ordered text blocks.
  */
 export async function parseDocumentImage(

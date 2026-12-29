@@ -7,7 +7,7 @@ export interface BookMomentumProjection {
 }
 
 /**
- * F34: Momentum engine — projects per-book forgetting dates from FSRS due counts
+ * F34: Momentum engine, projects per-book forgetting dates from FSRS due counts
  * and review intervals. Never invents unmeasured memory claims.
  */
 export function projectBookMomentum(

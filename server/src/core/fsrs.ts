@@ -1,5 +1,5 @@
 /**
- * Acoustic-weighted FSRS-7 scheduler (F17) — pure and deterministic.
+ * Acoustic-weighted FSRS-7 scheduler (F17): pure and deterministic.
  * Same input always yields the exact same schedule.
  *
  * Formulas from team brief:
@@ -49,7 +49,7 @@ function round3(value: number): number {
 
 /**
  * Derive normalized hesitation score [0..1] from Saaras word timings.
- * Pure — works identically with real or synthetic timing frames.
+ * Pure, works identically with real or synthetic timing frames.
  */
 export function computeHesitation(
   timings: WordTimingSample[],

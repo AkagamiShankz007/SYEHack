@@ -21,7 +21,7 @@ export interface ModuleArtifacts {
 }
 
 /**
- * Sarvam 105B — chat completions with reasoning_effort:"none" and structured JSON output (§3).
+ * Sarvam 105B, chat completions with reasoning_effort:"none" and structured JSON output (§3).
  * Generates 8-15 ideas, a <=60-word summary, and 3 grounded quiz cards for a module.
  */
 export async function generateModuleArtifacts(

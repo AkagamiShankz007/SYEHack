@@ -49,7 +49,7 @@ export async function handleGenerateLie(req: IncomingMessage, res: ServerRespons
 
     const lie = await generateLie(cacheKey, sectionText, { forceFresh });
     if (!lie) {
-      sendJson(res, 422, { error: 'No lie for this section — try another.' });
+      sendJson(res, 422, { error: 'No lie for this section, try another.' });
       return;
     }
     activeLies.set(`${book.bookId}:${section.id}`, lie);

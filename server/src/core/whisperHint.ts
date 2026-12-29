@@ -17,7 +17,7 @@ export function buildSocraticNudge(sentence: string): string {
   const anchor = tokens[0] ?? 'scene';
 
   if (/\d+/.test(sentence)) {
-    return 'Pause—which exact number appears here?';
+    return 'Pause, which exact number appears here?';
   }
   if (/\b(why|because|when|before|after)\b/i.test(sentence)) {
     return 'What happened right before this moment?';

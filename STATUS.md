@@ -1,4 +1,4 @@
-# STATUS — Kitaab Band
+# STATUS, Kitaab Band
 Updated: 2026-12-29 17:25 IST · Base: d1c085e · Live: PENDING (Render one-click ready)
 
 | Package | State | Proof command | Last real output |
@@ -19,7 +19,7 @@ Updated: 2026-12-29 17:25 IST · Base: d1c085e · Live: PENDING (Render one-clic
 5. Optional: 40-second Kannada/Hindi voice memo + phone mic test once live.
 
 ## Numbers I am allowed to quote
-- `101/101` tests passing (`2.53s`), `0` TS errors, web bundle `333.46 kB` (`103.24 kB` gzip) — `npm run check`
+- `101/101` tests passing (`2.53s`), `0` TS errors, web bundle `333.46 kB` (`103.24 kB` gzip): `npm run check`
 - `evals/results/smoke-2026-12-28.txt`: Prism `prob=0.968` (`664ms`, `req=20261227_3646f825-30f3-4d4e-852c-ee7a7ed1ffdb`, `₹0.00069`), Bulbul `18808 bytes` (`357ms`, `req=20261227_d0b352e2-63df-4931-93f0-92ce9b025d02`, `₹0.03000`), 105B `9 ideas` (`1115ms`, `req=20261227_0ef0ce63-c68c-4375-895b-b05bc927ee0b`, `₹0.01282`), Embeddings `768 dims` (`69ms`, `₹0.00004`).
 - `scripts/smoke-forecast.ts`: Appendix E reproduced (`now=4, week=3.37 -> 3, month=2`).
 

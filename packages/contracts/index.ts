@@ -19,7 +19,7 @@ export interface MarkRequest {
 
 export interface MarkResult {
   lineId: string;
-  prob: number; // probability ONLY — 0..1
+  prob: number; // probability ONLY, 0..1
   label: 'ink' | 'amber' | 'null'; // null = no claim
   evidence?: string; // exact quoted sentence from the book
   state: LineState;
@@ -40,7 +40,7 @@ export interface HintResult {
   payload: { text?: string; imageUrl?: string; attribution?: string;
     caption?: string };
   source: 'found' | 'generated' | 'whisper';
-  auxiliaryModel: string; // REQUIRED label — auxiliary, not Sarvam core
+  auxiliaryModel: string; // REQUIRED label, auxiliary, not Sarvam core
   cached: boolean;
   budgetUsedMs: number;
 }
@@ -56,7 +56,7 @@ export interface HabitState {
     resumeAt: string | null };
 }
 
-export interface SessionEvent { // pushed over WS — every screen owner consumes
+export interface SessionEvent { // pushed over WS, every screen owner consumes
   t: 'ingest' | 'line_state' | 'word_timings' | 'audio' | 'ink' | 'hint';
   ts: number;
   payload: Record<string, unknown>;

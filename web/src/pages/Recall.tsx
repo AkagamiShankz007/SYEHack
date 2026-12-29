@@ -140,7 +140,7 @@ export function Recall() {
     } catch {
       enqueueOfflineItem('/api/mark', payload);
       setStatus('offline');
-      setStatusMsg('Offline — recall queued locally for replay on reconnect.');
+      setStatusMsg('Offline, recall queued locally for replay on reconnect.');
     }
   }
 
@@ -264,7 +264,7 @@ export function Recall() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--kb-space-4)' }}>
-      <Card title="Returning page — close & recall">
+      <Card title="Returning page, close & recall">
         <p className="kb-mono" style={{ marginTop: 0, fontSize: 'var(--kb-text-mono)', color: 'var(--kb-text-muted)' }}>
           {active ? active.title : 'Fixture Book'} · Lines {windowStart + 1}–{Math.min(allLines.length, windowStart + WINDOW_SIZE)} of {allLines.length}
         </p>

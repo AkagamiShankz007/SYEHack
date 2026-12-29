@@ -26,7 +26,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-/** POST /api/classify (F19 — 6-class distortion taxonomy classifier) */
+/** POST /api/classify (F19, 6-class distortion taxonomy classifier) */
 export async function handleClassify(req: IncomingMessage, res: ServerResponse): Promise<void> {
   let rawBody: unknown;
   try {

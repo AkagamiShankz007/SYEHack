@@ -55,7 +55,7 @@ function buildFallbackEpisode(chaptersPerDay: number, chapter: number): EpisodeR
       tomorrowTeaser:
         chapter === 1
           ? `Next in Chapter 2: "${ch2[0]?.text.slice(0, 72) ?? ''}..."`
-          : 'Final chapter reached — ready for full-book recall.',
+          : 'Final chapter reached, ready for full-book recall.',
       chapters: [
         { chapterNumber: 1, title: ch1[0]?.chapter ?? 'Chapter 1', lineCount: ch1.length, startOrdinal: 1, endOrdinal: 20 },
         { chapterNumber: 2, title: ch2[0]?.chapter ?? 'Chapter 2', lineCount: ch2.length, startOrdinal: 21, endOrdinal: 40 },

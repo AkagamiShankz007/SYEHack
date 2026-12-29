@@ -61,7 +61,7 @@ export function buildHighlightReel(
   }));
 
   const totalDurationMs = beats.reduce((sum, b) => sum + b.durationMs, 0);
-  const postCopy = `Kitaab Band (build-in-progress): ${bookId} — ${beats.length} session highlights, ${honestAccuracyPct}% measured recall accuracy.`;
+  const postCopy = `Kitaab Band (build-in-progress): ${bookId}, ${beats.length} session highlights, ${honestAccuracyPct}% measured recall accuracy.`;
 
   return {
     totalDurationMs,

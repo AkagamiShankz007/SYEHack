@@ -27,7 +27,7 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   return parsed as Record<string, unknown>;
 }
 
-/** POST /api/session — create a reading/recall session for a bookId. */
+/** POST /api/session, create a reading/recall session for a bookId. */
 export async function handleCreateSession(
   req: IncomingMessage,
   res: ServerResponse,
@@ -63,7 +63,7 @@ export async function handleCreateSession(
   }
 }
 
-/** GET /api/session/:id — fetch session state and replayable events since ?since=<ts>. */
+/** GET /api/session/:id, fetch session state and replayable events since ?since=<ts>. */
 export async function handleGetSession(
   req: IncomingMessage,
   res: ServerResponse,
@@ -88,7 +88,7 @@ export async function handleGetSession(
   });
 }
 
-/** GET /api/metrics — live observability snapshot for Ops dashboard. */
+/** GET /api/metrics, live observability snapshot for Ops dashboard. */
 export async function handleGetMetrics(
   _req: IncomingMessage,
   res: ServerResponse,

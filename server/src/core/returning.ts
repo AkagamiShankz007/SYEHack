@@ -73,7 +73,7 @@ export function getReturningSnapshot(sessionId: string): ReturningSnapshot | und
 }
 
 /**
- * F12 — Blank lines selected for recall and push WS `line_state` events.
+ * F12, Blank lines selected for recall and push WS `line_state` events.
  */
 export function blankLinesForRecall(input: {
   sessionId: string;
@@ -103,7 +103,7 @@ export function blankLinesForRecall(input: {
 }
 
 /**
- * F12 + F16 — Apply spoken recall marks (from Chiranth's /api/mark contract) and
+ * F12 + F16, Apply spoken recall marks (from Chiranth's /api/mark contract) and
  * raw Saaras word timings, update line ink/amber/blank state, and broadcast over WS.
  */
 export function applyReturningMarks(input: {

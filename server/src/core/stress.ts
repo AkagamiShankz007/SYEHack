@@ -28,7 +28,7 @@ function avg(values: number[]): number {
 }
 
 /**
- * F51 — 15-session concurrency stress test + demo-lane priority proof.
+ * F51, 15-session concurrency stress test + demo-lane priority proof.
  * Uses MarkPriorityQueue(3) so <=3 jobs run in flight and demo jobs jump ahead of queued normal jobs.
  */
 export async function runConcurrencyStress(

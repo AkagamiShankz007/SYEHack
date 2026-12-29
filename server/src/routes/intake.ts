@@ -30,10 +30,10 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
 }
 
 /**
- * POST /api/intake — lossless ingest for paste, files (TXT/MD/RTF/EPUB/DOCX/PDF/DOC/AZW3/AZW/MOBI),
+ * POST /api/intake, lossless ingest for paste, files (TXT/MD/RTF/EPUB/DOCX/PDF/DOC/AZW3/AZW/MOBI),
  * URL/arXiv (no paywalled scraping), Kindle My Clippings.txt, and curated books.
- * GET  /api/intake/books — list stored books and metadata.
- * GET  /api/intake/:id/status — retrieve job status by intake job ID.
+ * GET  /api/intake/books, list stored books and metadata.
+ * GET  /api/intake/:id/status, retrieve job status by intake job ID.
  */
 export async function handleIngest(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');

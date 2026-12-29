@@ -51,7 +51,7 @@ export function HintOverlay({ hint, onDismiss }: HintOverlayProps) {
           {hint.payload.caption || hint.payload.attribution ? (
             <figcaption style={{ marginTop: '6px', fontSize: 'var(--kb-text-caption)', color: 'var(--kb-text-secondary)' }}>
               {hint.payload.caption}
-              {hint.payload.attribution ? ` — ${hint.payload.attribution}` : ''}
+              {hint.payload.attribution ? `: ${hint.payload.attribution}` : ''}
             </figcaption>
           ) : null}
         </figure>

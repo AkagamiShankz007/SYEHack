@@ -21,7 +21,7 @@ export interface ChapterMap {
 }
 
 /**
- * F18 — Fog-of-war chapter map builder (pure, display-agnostic).
+ * F18, Fog-of-war chapter map builder (pure, display-agnostic).
  * Mounted on Arjun's Progress screen.
  */
 export function buildChapterMap(

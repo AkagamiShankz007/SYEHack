@@ -4,7 +4,7 @@ import { getReturningSnapshot } from '../core/returning.ts';
 import { sessionManager } from '../core/session.ts';
 
 /**
- * F52 — GET /api/export/:sessionId
+ * F52, GET /api/export/:sessionId
  * Downloadable JSON bundle of session events, line states, marks, and book metadata.
  */
 export async function handleExport(req: IncomingMessage, res: ServerResponse): Promise<void> {

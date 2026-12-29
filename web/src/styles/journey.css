@@ -1,5 +1,5 @@
 /* =====================================================================
-   Guided reading journey styles — reuses Kitaab Band --kb-* tokens
+   Guided reading journey styles, reuses Kitaab Band --kb-* tokens
    ===================================================================== */
 
 @keyframes kbjFadeSlide {
@@ -615,7 +615,7 @@
   border-color: var(--kb-accent-primary);
 }
 
-/* Simplified Return Story — gentle blur & smooth ink reveal */
+/* Simplified Return Story, gentle blur & smooth ink reveal */
 .kbj-story-box {
   background: var(--kb-bg-surface);
   border: 2px solid var(--kb-border-subtle);

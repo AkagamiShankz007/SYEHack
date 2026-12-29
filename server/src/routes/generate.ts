@@ -52,7 +52,7 @@ function buildExtractiveNotes(text: string): GeneratedModuleNotes {
   };
 }
 
-/** POST /api/generate — generate ideas, summary, and 3-card quiz via Sarvam 105B with honest fallback. */
+/** POST /api/generate, generate ideas, summary, and 3-card quiz via Sarvam 105B with honest fallback. */
 export async function handleGenerate(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if ((req.method ?? 'GET') !== 'POST') {
     sendJson(res, 405, { error: 'Use POST /api/generate' });

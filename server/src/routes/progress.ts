@@ -28,7 +28,7 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
-/** GET/POST /api/progress — record module completions and return scheduled review dates. */
+/** GET/POST /api/progress, record module completions and return scheduled review dates. */
 export async function handleProgress(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const method = req.method ?? 'GET';
   const url = new URL(req.url ?? '/', 'http://localhost');

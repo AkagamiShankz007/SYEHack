@@ -1,5 +1,5 @@
 /**
- * S3 — Word-level forgetting forecast (FSRS-4.5) & S4 calibration.
+ * S3, Word-level forgetting forecast (FSRS-4.5) & S4 calibration.
  * Pure, deterministic, zero model calls. Reproduces Appendix E exactly.
  */
 

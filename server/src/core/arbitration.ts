@@ -19,7 +19,7 @@ export interface ArbitrationResult {
 /**
  * Dual-model arbitration (F15).
  * Rule: two independent passes evaluate the same line.
- * - If they disagree on the label, NEVER emit 'ink' — force 'amber' (state 'amber').
+ * - If they disagree on the label, NEVER emit 'ink', force 'amber' (state 'amber').
  * - If both agree on 'ink', still verify verbatim quoted-sentence evidence in sourceText.
  * - Reported prob is the conservative min(passA.prob, passB.prob).
  */
@@ -68,7 +68,7 @@ export function arbitratePasses(
 /**
  * Evaluate the "mark everything correct" attack against dual-model arbitration.
  * Simulates a compromised passA that blindly returns prob=0.99 for every line.
- * Returns the number of false 'ink' marks emitted — must always be 0.
+ * Returns the number of false 'ink' marks emitted, must always be 0.
  */
 export function scoreMarkEverythingCorrectAttack(
   lines: BookLine[],

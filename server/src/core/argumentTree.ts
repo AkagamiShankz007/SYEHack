@@ -1,7 +1,7 @@
 import { tokenizeContentWords } from './evidence.ts';
 
 /**
- * Argument-tree recall for non-fiction (F26 — Day 5 P1).
+ * Argument-tree recall for non-fiction (F26, Day 5 P1).
  * Models claim -> evidence -> warrant and scores each node from the reader's transcript.
  */
 

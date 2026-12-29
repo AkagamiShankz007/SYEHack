@@ -19,7 +19,7 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
-/** POST /api/replay — verify byte-identical deterministic marks across N runs (F29). */
+/** POST /api/replay, verify byte-identical deterministic marks across N runs (F29). */
 export async function handleReplay(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if ((req.method ?? 'GET') !== 'POST') {
     sendJson(res, 405, { error: 'Use POST /api/replay' });

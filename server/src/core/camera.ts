@@ -92,7 +92,7 @@ function assessQuality(lines: string[], skewDegrees = 0): {
 }
 
 /**
- * F7 — Camera capture -> Document AI/Vision OCR -> line segmentation.
+ * F7, Camera capture -> Document AI/Vision OCR -> line segmentation.
  * Uses real Sarvam Document AI when imageBase64 is passed and SARVAM_API_KEY is set.
  * Never fabricates OCR silently: requires explicit fixtureId when running offline.
  */

@@ -3,7 +3,7 @@
  * against recorded/sample retellings in ./retellings/.
  */
 async function main() {
-  console.log('Kitaab Band benchmark runner — add sample retellings in bench/retellings/');
+  console.log('Kitaab Band benchmark runner, add sample retellings in bench/retellings/');
 }
 
 main().catch((err) => {

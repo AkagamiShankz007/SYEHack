@@ -109,7 +109,7 @@ export async function prefetchLine(
 }
 
 /**
- * F9 — Multi-voice read-along step:
+ * F9, Multi-voice read-along step:
  * Prefetches current line + next PREFETCH_AHEAD lines, emits raw `word_timings`,
  * `audio`, and `line_state` SessionEvent frames to sessionManager.
  */

@@ -123,7 +123,7 @@ export function buildTemplateLie(section: string): Lie | null {
   return null;
 }
 
-const SYSTEM_PROMPT = `You write a short spoken summary of a passage with exactly one factual error. Rules: three or four sentences; at most 70 words; plain spoken language; confident; no hedging; never mention that there is an error. The error is one specific thing the passage states — a number, a name, a place or a direction. Return JSON only, in the form {"summary": "...", "error": {"kind": "number|name|place|direction", "wrong": "<what the summary says>", "right": "<what the passage says>"}}.`;
+const SYSTEM_PROMPT = `You write a short spoken summary of a passage with exactly one factual error. Rules: three or four sentences; at most 70 words; plain spoken language; confident; no hedging; never mention that there is an error. The error is one specific thing the passage states, a number, a name, a place or a direction. Return JSON only, in the form {"summary": "...", "error": {"kind": "number|name|place|direction", "wrong": "<what the summary says>", "right": "<what the passage says>"}}.`;
 
 const WORKED_EXAMPLE = `Passage: The lighthouse was built in 1887 and stands 41 metres tall. Its lamp was lit for the first time on 2 March 1888.
 Answer: {"summary": "The lighthouse was built in 1897 and stands 41 metres tall. Its lamp was lit for the first time on 2 March 1888. It is the oldest working light on the coast.", "error": {"kind": "number", "wrong": "1897", "right": "1887"}}`;
@@ -255,7 +255,7 @@ export async function verifyLieCorrection(
       outcome: 'caught',
       wrong,
       right,
-      message: `You caught it — the book said ${wrong}, the text says ${right}.`,
+      message: `You caught it, the book said ${wrong}, the text says ${right}.`,
     };
   }
 
@@ -272,7 +272,7 @@ export async function verifyLieCorrection(
           outcome: 'caught',
           wrong,
           right,
-          message: `You caught it — the book said ${wrong}, the text says ${right}.`,
+          message: `You caught it, the book said ${wrong}, the text says ${right}.`,
           requestId: score.requestId,
         };
       }

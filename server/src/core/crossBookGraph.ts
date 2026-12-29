@@ -3,7 +3,7 @@ import { extractClaimsFromLines } from './contradictions.ts';
 import { isExactQuoteInSource } from './evidence.ts';
 
 /**
- * Cross-book contradiction graph (F25 — Day 5 P1).
+ * Cross-book contradiction graph (F25, Day 5 P1).
  * Connects conflicting claims across multiple books in a reader's library.
  */
 

@@ -9,7 +9,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-/** GET /api/benchmark (F43 — measured naive-LLM vs Prism vs full benchmark report) */
+/** GET /api/benchmark (F43, measured naive-LLM vs Prism vs full benchmark report) */
 export async function handleGetBenchmark(_req: IncomingMessage, res: ServerResponse): Promise<void> {
   sendJson(res, 200, runBenchmarkHarness());
 }

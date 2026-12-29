@@ -44,7 +44,7 @@ export function DistortionReplay({
   }
 
   return (
-    <Card title={`Distortion replay — ${LABELS[category]}`}>
+    <Card title={`Distortion replay, ${LABELS[category]}`}>
       <div
         className="kb-mono"
         style={{
@@ -85,7 +85,7 @@ export function DistortionReplay({
             YOU SAID
           </strong>
           <p style={{ margin: '4px 0 0', fontSize: 'var(--kb-text-body)', color: 'var(--kb-text-primary)' }}>
-            {youSaid || '—'}
+            {youSaid || 'n/a'}
           </p>
         </div>
 

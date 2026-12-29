@@ -2,11 +2,11 @@ import type { LineState, MarkResult } from '../../../packages/contracts/index.ts
 
 /**
  * Frozen Prism calibration thresholds (F2 / F13).
- * - amber:     0.750 — borderline recall or unverified evidence
- * - ink:       0.850 — recalled, ONLY if backed by exact quoted-sentence evidence
- * - quoteLock: 0.900 — strict threshold for high-confidence quote/number locks
- * - finish:    0.900 — completion confidence gate for finish()
- * - floor:     0.500 — minimum floor reported in calibration slices
+ * - amber:     0.750, borderline recall or unverified evidence
+ * - ink:       0.850, recalled, ONLY if backed by exact quoted-sentence evidence
+ * - quoteLock: 0.900, strict threshold for high-confidence quote/number locks
+ * - finish:    0.900, completion confidence gate for finish()
+ * - floor:     0.500, minimum floor reported in calibration slices
  */
 export const PRISM_THRESHOLDS = Object.freeze({
   floor: 0.5,

@@ -64,7 +64,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
         if (data.books) setShelf(data.books);
       }
     } catch {
-      // Offline — sample story still works.
+      // Offline, while the sample story still works.
     }
   }
 
@@ -248,7 +248,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
       <div>
         <h1 style={{ margin: 0, fontSize: '26px', fontWeight: 800 }}>Add a book</h1>
         <p style={{ margin: '4px 0 0', fontSize: '15px', color: 'var(--kb-text-secondary)' }}>
-          Pick anything to read — we’ll make quizzes from what you finish.
+          Pick anything to read, and we’ll make quizzes from what you finish.
         </p>
       </div>
 
@@ -300,7 +300,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
           <input
             type="text"
             className="kbj-input"
-            placeholder="Title (optional — we auto-name it if blank)"
+            placeholder="Title (optional, since we auto-name it if blank)"
             value={pasteTitle}
             onChange={(e) => setPasteTitle(e.target.value)}
             style={{ minHeight: '46px', padding: '10px 14px', fontSize: '15px' }}

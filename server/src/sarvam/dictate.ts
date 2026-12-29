@@ -17,7 +17,7 @@ export interface DictateResult {
 }
 
 /**
- * Sarvam Dictate — cleans spoken transcripts (punctuation, fillers removed, numbers as digits).
+ * Sarvam Dictate, cleans spoken transcripts (punctuation, fillers removed, numbers as digits).
  * IMPORTANT: No trailing slash on /v2/dictate (§6.3).
  */
 export async function cleanWithDictate(

@@ -85,7 +85,7 @@ export function WeeklyReportCard({ report }: { report: WeeklyReportView }) {
         </div>
         <div>
           <span style={{ opacity: 0.7, display: 'block' }}>null</span>
-          <strong>{report.linesNull ?? '—'}</strong>
+          <strong>{report.linesNull ?? 'n/a'}</strong>
         </div>
       </div>
     </section>

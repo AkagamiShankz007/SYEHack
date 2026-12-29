@@ -148,7 +148,7 @@ export function Settings() {
         >
           {SUPPORTED_UI_LANGS.map((code) => (
             <option key={code} value={code}>
-              {VOICE_PROFILES[code].label} — {VOICE_PROFILES[code].bulbulVoiceId}
+              {VOICE_PROFILES[code].label}, {VOICE_PROFILES[code].bulbulVoiceId}
             </option>
           ))}
         </select>

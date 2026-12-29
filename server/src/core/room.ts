@@ -21,7 +21,7 @@ export interface RecallRoom {
 const rooms = new Map<string, RecallRoom>();
 
 /**
- * F40 — 2-player cross-lingual recall room (shared returning page, max 2 players).
+ * F40, 2-player cross-lingual recall room (shared returning page, max 2 players).
  */
 export function createRecallRoom(input: {
   bookId: string;

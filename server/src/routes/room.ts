@@ -25,7 +25,7 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
 }
 
 /**
- * F40 — 2-player cross-lingual recall room endpoints:
+ * F40, 2-player cross-lingual recall room endpoints:
  * - POST /api/room (action: "create" | "join" | "turn")
  * - GET  /api/room/:roomId
  */

@@ -221,7 +221,7 @@ export function Play() {
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '4px' }}>
             <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kb-text-muted)' }}>
-              It’s lying — what does the text actually say?
+              It’s lying. What does the text actually say?
             </span>
             <textarea
               className="kbj-input"

@@ -27,7 +27,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-/** POST /api/stt (WP3 — Saaras v4 REST fallback for browsers without AudioWorklet/WS). */
+/** POST /api/stt (WP3, Saaras v4 REST fallback for browsers without AudioWorklet/WS). */
 export async function handleStt(req: IncomingMessage, res: ServerResponse): Promise<void> {
   try {
     getSarvamApiKey();

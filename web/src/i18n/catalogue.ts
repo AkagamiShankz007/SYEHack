@@ -79,16 +79,16 @@ const EN: StringCatalogue = {
   intakeKindleHint: 'Import My Clippings.txt highlights',
   intakeKindleAction: 'Import clippings',
   intakeAudioTitle: 'Audiobook / lecture audio',
-  intakeAudioFlagged: 'Stretch goal behind a feature flag — not enabled yet.',
+  intakeAudioFlagged: 'Stretch goal behind a feature flag, not enabled yet.',
   shelfTitle: 'Public-domain shelf',
   shelfOpen: 'Open book',
   statusLoading: 'Ingesting losslessly...',
   statusEmpty: 'Nothing added yet. Pick a book or paste text above.',
   statusReady: 'Ready to read',
   statusError: 'Could not ingest input',
-  statusOffline: 'Offline — paste/local shelf remain available; URL fetch needs network.',
+  statusOffline: 'Offline, paste/local shelf remain available; URL fetch needs network.',
   linesLabel: 'lines',
-  deduplicatedNote: 'Already stored — reused existing stable line IDs.',
+  deduplicatedNote: 'Already stored, reused existing stable line IDs.',
 };
 
 const HI: StringCatalogue = {
@@ -115,16 +115,16 @@ const HI: StringCatalogue = {
   intakeKindleHint: 'My Clippings.txt हाइलाइट आयात करें',
   intakeKindleAction: 'क्लिपिंग्स जोड़ें',
   intakeAudioTitle: 'ऑडियोबुक / लेक्चर ऑडियो',
-  intakeAudioFlagged: 'फ़ीचर फ़्लैग के पीछे — अभी सक्रिय नहीं।',
+  intakeAudioFlagged: 'फ़ीचर फ़्लैग के पीछे, अभी सक्रिय नहीं।',
   shelfTitle: 'पब्लिक-डोमेन शेल्फ़',
   shelfOpen: 'किताब खोलें',
   statusLoading: 'बिना डेटा खोए जोड़ रहे हैं...',
   statusEmpty: 'अभी कुछ नहीं जोड़ा गया। ऊपर से किताब चुनें या टेक्स्ट पेस्ट करें।',
   statusReady: 'पढ़ने के लिए तैयार',
   statusError: 'इनपुट जोड़ा नहीं जा सका',
-  statusOffline: 'ऑफ़लाइन — पेस्ट और शेल्फ़ उपलब्ध हैं; URL के लिए नेटवर्क चाहिए।',
+  statusOffline: 'ऑफ़लाइन, पेस्ट और शेल्फ़ उपलब्ध हैं; URL के लिए नेटवर्क चाहिए।',
   linesLabel: 'पंक्तियाँ',
-  deduplicatedNote: 'पहले से मौजूद — वही स्थिर लाइन आईडी उपयोग हुई।',
+  deduplicatedNote: 'पहले से मौजूद, वही स्थिर लाइन आईडी उपयोग हुई।',
 };
 
 const KN: StringCatalogue = {
@@ -151,16 +151,16 @@ const KN: StringCatalogue = {
   intakeKindleHint: 'My Clippings.txt ಹೈಲೈಟ್ ಆಮದು ಮಾಡಿ',
   intakeKindleAction: 'ಕ್ಲಿಪ್ಪಿಂಗ್ಸ್ ಸೇರಿಸಿ',
   intakeAudioTitle: 'ಆಡಿಯೋಬುಕ್ / ಉಪನ್ಯಾಸ ಆಡಿಯೋ',
-  intakeAudioFlagged: 'ಫೀಚರ್ ಫ್ಲಾಗ್‌ನಲ್ಲಿ — ಇನ್ನೂ ಸಕ್ರಿಯವಾಗಿಲ್ಲ.',
+  intakeAudioFlagged: 'ಫೀಚರ್ ಫ್ಲಾಗ್‌ನಲ್ಲಿ, ಇನ್ನೂ ಸಕ್ರಿಯವಾಗಿಲ್ಲ.',
   shelfTitle: 'ಸಾರ್ವಜನಿಕ ಪುಸ್ತಕ ಶೆಲ್ಫ್',
   shelfOpen: 'ಪುಸ್ತಕ ತೆರೆಯಿರಿ',
   statusLoading: 'ನಷ್ಟವಿಲ್ಲದೆ ಸೇರಿಸಲಾಗುತ್ತಿದೆ...',
   statusEmpty: 'ಇನ್ನೂ ಏನೂ ಸೇರಿಸಿಲ್ಲ. ಮೇಲಿನಿಂದ ಪುಸ್ತಕ ಆರಿಸಿ ಅಥವಾ ಪಠ್ಯ ಅಂಟಿಸಿ.',
   statusReady: 'ಓದಲು ಸಿದ್ಧ',
   statusError: 'ಇನ್‌ಪುಟ್ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
-  statusOffline: 'ಆಫ್‌ಲೈನ್ — ಪೇಸ್ಟ್ ಮತ್ತು ಶೆಲ್ಫ್ ಲಭ್ಯ; URL ಗಾಗಿ ನೆಟ್‌ವರ್ಕ್ ಬೇಕು.',
+  statusOffline: 'ಆಫ್‌ಲೈನ್, ಪೇಸ್ಟ್ ಮತ್ತು ಶೆಲ್ಫ್ ಲಭ್ಯ; URL ಗಾಗಿ ನೆಟ್‌ವರ್ಕ್ ಬೇಕು.',
   linesLabel: 'ಸಾಲುಗಳು',
-  deduplicatedNote: 'ಈಗಾಗಲೇ ಇದೆ — ಅದೇ ಸ್ಥಿರ ಲೈನ್ ID ಬಳಸಲಾಗಿದೆ.',
+  deduplicatedNote: 'ಈಗಾಗಲೇ ಇದೆ, ಅದೇ ಸ್ಥಿರ ಲೈನ್ ID ಬಳಸಲಾಗಿದೆ.',
 };
 
 const TA: StringCatalogue = {
@@ -187,16 +187,16 @@ const TA: StringCatalogue = {
   intakeKindleHint: 'My Clippings.txt பதிவை இறக்குமதி செய்க',
   intakeKindleAction: 'குறிப்புகளைச் சேர்',
   intakeAudioTitle: 'ஆடியோபுக் / விரிவுரை ஆடியோ',
-  intakeAudioFlagged: 'அம்சக் கொடியின் கீழ் — இன்னும் இயக்கப்படவில்லை.',
+  intakeAudioFlagged: 'அம்சக் கொடியின் கீழ், இன்னும் இயக்கப்படவில்லை.',
   shelfTitle: 'பொதுப் புத்தக அலமாரி',
   shelfOpen: 'புத்தகத்தைத் திற',
   statusLoading: 'இழப்பின்றிச் சேர்க்கிறது...',
   statusEmpty: 'இன்னும் எதுவும் சேர்க்கப்படவில்லை. புத்தகத்தைத் தேர்ந்தெடுக்கவும்.',
   statusReady: 'படிக்கத் தயார்',
   statusError: 'உள்ளீட்டைச் சேர்க்க முடியவில்லை',
-  statusOffline: 'ஆஃப்லைன் — உரை ஒட்டுதல் மற்றும் அலமாரி செயல்படும்.',
+  statusOffline: 'ஆஃப்லைன், உரை ஒட்டுதல் மற்றும் அலமாரி செயல்படும்.',
   linesLabel: 'வரிகள்',
-  deduplicatedNote: 'ஏற்கனவே உள்ளது — பழைய நிலையான வரி ID பயன்படுத்தப்பட்டது.',
+  deduplicatedNote: 'ஏற்கனவே உள்ளது, பழைய நிலையான வரி ID பயன்படுத்தப்பட்டது.',
 };
 
 const TE: StringCatalogue = {
@@ -223,16 +223,16 @@ const TE: StringCatalogue = {
   intakeKindleHint: 'My Clippings.txt హైలైట్స్ దిగుమతి చేయండి',
   intakeKindleAction: 'క్లిప్పింగ్స్ జోడించు',
   intakeAudioTitle: 'ఆడియోబుక్ / ఉపన్యాస ఆడియో',
-  intakeAudioFlagged: 'ఫీచర్ ఫ్లాగ్‌లో ఉంది — ఇంకా ఆన్ కాలేదు.',
+  intakeAudioFlagged: 'ఫీచర్ ఫ్లాగ్‌లో ఉంది, ఇంకా ఆన్ కాలేదు.',
   shelfTitle: 'పబ్లిక్-డొమైన్ షెల్ఫ్',
   shelfOpen: 'పుస్తకం తెరవండి',
   statusLoading: 'నష్టం లేకుండా జోడిస్తోంది...',
   statusEmpty: 'ఇంకా ఏమీ జోడించలేదు. పైనుండి పుస్తకం ఎంచుకోండి.',
   statusReady: 'చదవడానికి సిద్ధం',
   statusError: 'ఇన్‌పుట్ జోడించలేకపోయింది',
-  statusOffline: 'ఆఫ్‌లైన్ — పేస్ట్ మరియు షెల్ఫ్ పనిచేస్తాయి.',
+  statusOffline: 'ఆఫ్‌లైన్, పేస్ట్ మరియు షెల్ఫ్ పనిచేస్తాయి.',
   linesLabel: 'వరుసలు',
-  deduplicatedNote: 'ఇప్పటికే ఉంది — అదే స్థిర లైన్ ID ఉపయోగించబడింది.',
+  deduplicatedNote: 'ఇప్పటికే ఉంది, అదే స్థిర లైన్ ID ఉపయోగించబడింది.',
 };
 
 const BN: StringCatalogue = {
@@ -259,16 +259,16 @@ const BN: StringCatalogue = {
   intakeKindleHint: 'My Clippings.txt হাইলাইট ইমপোর্ট করুন',
   intakeKindleAction: 'ক্লিপিংস যোগ করুন',
   intakeAudioTitle: 'অডিওবুক / লেকচার অডিও',
-  intakeAudioFlagged: 'ফিচার ফ্ল্যাগের অধীনে — এখনো চালু হয়নি।',
+  intakeAudioFlagged: 'ফিচার ফ্ল্যাগের অধীনে, এখনো চালু হয়নি।',
   shelfTitle: 'পাবলিক-ডোমেইন তাক',
   shelfOpen: 'বই খুলুন',
   statusLoading: 'নিখুঁতভাবে যোগ হচ্ছে...',
   statusEmpty: 'এখনো কিছু যোগ হয়নি। উপর থেকে বই বাছুন বা লেখা পেস্ট করুন।',
   statusReady: 'পড়ার জন্য প্রস্তুত',
   statusError: 'ইনপুট যোগ করা যায়নি',
-  statusOffline: 'অফলাইন — পেস্ট ও তাক চালু আছে; URL-এর জন্য নেটওয়ার্ক লাগবে।',
+  statusOffline: 'অফলাইন, পেস্ট ও তাক চালু আছে; URL-এর জন্য নেটওয়ার্ক লাগবে।',
   linesLabel: 'লাইন',
-  deduplicatedNote: 'আগেই সংরক্ষিত — একই স্থির লাইন ID ব্যবহার হয়েছে।',
+  deduplicatedNote: 'আগেই সংরক্ষিত, একই স্থির লাইন ID ব্যবহার হয়েছে।',
 };
 
 const MR: StringCatalogue = {
@@ -295,16 +295,16 @@ const MR: StringCatalogue = {
   intakeKindleHint: 'My Clippings.txt हायलाइट्स आयात करा',
   intakeKindleAction: 'क्लिपिंग्स जोडा',
   intakeAudioTitle: 'ऑडिओबुक / लेक्चर ऑडिओ',
-  intakeAudioFlagged: 'फीचर फ्लॅगखाली — अद्याप सुरू नाही.',
+  intakeAudioFlagged: 'फीचर फ्लॅगखाली, अद्याप सुरू नाही.',
   shelfTitle: 'पब्लिक-डोमेन शेल्फ',
   shelfOpen: 'पुस्तक उघडा',
   statusLoading: 'नुकसानीशिवाय जोडत आहे...',
   statusEmpty: 'अजून काही जोडलेले नाही. वरून पुस्तक निवडा किंवा मजकूर पेस्ट करा.',
   statusReady: 'वाचनासाठी तयार',
   statusError: 'इनपुट जोडता आले नाही',
-  statusOffline: 'ऑफलाइन — पेस्ट आणि शेल्फ सुरू आहेत; URL साठी नेटवर्क हवे.',
+  statusOffline: 'ऑफलाइन, पेस्ट आणि शेल्फ सुरू आहेत; URL साठी नेटवर्क हवे.',
   linesLabel: 'ओळी',
-  deduplicatedNote: 'आधीच जतन आहे — तीच स्थिर ओळ ID वापरली गेली.',
+  deduplicatedNote: 'आधीच जतन आहे, तीच स्थिर ओळ ID वापरली गेली.',
 };
 
 const HINGLISH: StringCatalogue = {
@@ -331,16 +331,16 @@ const HINGLISH: StringCatalogue = {
   intakeKindleHint: 'My Clippings.txt highlights import karo',
   intakeKindleAction: 'Clippings import karo',
   intakeAudioTitle: 'Audiobook / lecture audio',
-  intakeAudioFlagged: 'Feature flag ke peeche hai — abhi enabled nahi.',
+  intakeAudioFlagged: 'Feature flag ke peeche hai, abhi enabled nahi.',
   shelfTitle: 'Public-domain shelf',
   shelfOpen: 'Book kholo',
   statusLoading: 'Losslessly add ho raha hai...',
   statusEmpty: 'Abhi kuch add nahi hua. Book chuno ya text paste karo.',
   statusReady: 'Padhne ke liye ready',
   statusError: 'Input ingest nahi ho paaya',
-  statusOffline: 'Offline — paste aur shelf chalenge; URL ke liye network chahiye.',
+  statusOffline: 'Offline, paste aur shelf chalenge; URL ke liye network chahiye.',
   linesLabel: 'lines',
-  deduplicatedNote: 'Pehle se stored hai — wahi stable line IDs reuse hui.',
+  deduplicatedNote: 'Pehle se stored hai, wahi stable line IDs reuse hui.',
 };
 
 const ML: StringCatalogue = {
@@ -367,16 +367,16 @@ const ML: StringCatalogue = {
   intakeKindleHint: 'My Clippings.txt ഹൈലൈറ്റുകൾ ഇംപോർട്ട് ചെയ്യുക',
   intakeKindleAction: 'ക്ലിപ്പിംഗ്സ് ചേർക്കുക',
   intakeAudioTitle: 'ഓഡിയോബുക്ക് / ലെക്ചർ ഓഡിയോ',
-  intakeAudioFlagged: 'ഫീച്ചർ ഫ്ലാഗിന് കീഴിൽ — ഇതുവരെ സജീവമല്ല.',
+  intakeAudioFlagged: 'ഫീച്ചർ ഫ്ലാഗിന് കീഴിൽ, ഇതുവരെ സജീവമല്ല.',
   shelfTitle: 'പബ്ലിക്-ഡൊമെയ്ൻ ഷെൽഫ്',
   shelfOpen: 'പുസ്തകം തുറക്കുക',
   statusLoading: 'നഷ്ടമില്ലാതെ ചേർക്കുന്നു...',
   statusEmpty: 'ഇതുവരെ ഒന്നും ചേർത്തിട്ടില്ല. മുകളിൽ നിന്ന് ഒരു പുസ്തകം തിരഞ്ഞെടുക്കുക.',
   statusReady: 'വായിക്കാൻ തയ്യാർ',
   statusError: 'ഇൻപുട്ട് ചേർക്കാൻ കഴിഞ്ഞില്ല',
-  statusOffline: 'ഓഫ്‌ലൈൻ — പേസ്റ്റും ഷെൽഫും ലഭ്യമാണ്; URL-ന് നെറ്റ്‌വർക്ക് വേണം.',
+  statusOffline: 'ഓഫ്‌ലൈൻ, പേസ്റ്റും ഷെൽഫും ലഭ്യമാണ്; URL-ന് നെറ്റ്‌വർക്ക് വേണം.',
   linesLabel: 'വരികൾ',
-  deduplicatedNote: 'ഇതിനകം ഉണ്ട് — അതേ സ്ഥിര ലൈൻ ID ഉപയോഗിച്ചു.',
+  deduplicatedNote: 'ഇതിനകം ഉണ്ട്, അതേ സ്ഥിര ലൈൻ ID ഉപയോഗിച്ചു.',
 };
 
 export const CATALOGUE: Record<UiLang, StringCatalogue> = {

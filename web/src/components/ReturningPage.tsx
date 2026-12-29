@@ -11,7 +11,7 @@ export function ReturningPage() {
   const lineById = new Map(FIXTURE_LINES.map((line) => [line.id, line]));
 
   return (
-    <Card title="Returning page — marking slot">
+    <Card title="Returning page, marking slot">
       <p style={{ marginTop: 0, fontSize: 'var(--kb-text-sm)', color: 'var(--kb-ink-muted)' }}>
         Probabilities and verbatim quoted sentences from the book (thresholds: 0.750 amber / 0.850 ink / 0.900 finish).
       </p>
@@ -49,7 +49,7 @@ export function ReturningPage() {
                   }}
                 >
                   <span style={{ fontSize: 'var(--kb-text-xs)', color: 'var(--kb-ink-faint)' }}>
-                    Line {line?.ordinal ?? '—'}
+                    Line {line?.ordinal ?? 'n/a'}
                   </span>
                   <MarkBadge label={mark.label} prob={mark.prob} latencyMs={mark.latencyMs} />
                 </div>

@@ -62,7 +62,7 @@ export function HabitHome({ onGoToEpisode }: { onGoToEpisode?: () => void }) {
         body: JSON.stringify({ deviceId: getDeviceId(), elapsedSeconds: 90 }),
       });
       setHabit(updated);
-      setRepairMessage('90s micro-sprint completed — streak repaired honestly.');
+      setRepairMessage('90s micro-sprint completed, streak repaired honestly.');
     } catch {
       if (habit) {
         setHabit({ ...habit, streakDays: habit.streakDays + 1, xp: habit.xp + 15 });
@@ -82,7 +82,7 @@ export function HabitHome({ onGoToEpisode }: { onGoToEpisode?: () => void }) {
       {status === 'fallback' ? (
         <HonestState
           status="offline"
-          message="Backend unavailable — showing Day 1 fixture state. No streaks or scores are faked."
+          message="Backend unavailable, showing Day 1 fixture state. No streaks or scores are faked."
           onRetry={() => void loadHabit()}
         />
       ) : null}

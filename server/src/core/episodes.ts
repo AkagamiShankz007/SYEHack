@@ -63,7 +63,7 @@ export function buildEpisodePlan(
 
   const tomorrowTeaser = nextChapter
     ? `Next in ${nextChapter.title}: "${(nextFirstLine ?? '').slice(0, 72)}..."`
-    : 'Final chapter reached — ready for full-book recall.';
+    : 'Final chapter reached, ready for full-book recall.';
 
   return {
     bookId,

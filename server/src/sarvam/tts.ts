@@ -42,7 +42,7 @@ export interface SynthesizeOptions {
 }
 
 /**
- * Bulbul v4 Flash — synthesize read-along and recap audio (WP2 / §3 contract).
+ * Bulbul v4 Flash, synthesize read-along and recap audio (WP2 / §3 contract).
  * Uses `language_code`, `output_audio_codec: "mp3"`, `enable_preprocessing: true`.
  * Retries once with `shubh_enhi_ads` if the speaker id is rejected by v4-flash.
  */

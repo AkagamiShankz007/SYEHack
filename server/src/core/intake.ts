@@ -403,7 +403,7 @@ async function fetchUrlText(rawUrl: string): Promise<{ text: string; title: stri
 /**
  * Main lossless intake pipeline (F6).
  * Either stores the full text with stable sha256 line IDs OR throws a specific
- * IntakeError — never writes a partial/half-book.
+ * IntakeError, never writes a partial/half-book.
  */
 export async function ingestDocument(req: IntakeRequest): Promise<IntakeResult> {
   const startedAt = performance.now();

@@ -1,5 +1,5 @@
 /**
- * S3 smoke script — prints the word-level forgetting forecast for the Indian Railways sample.
+ * S3 smoke script, prints the word-level forgetting forecast for the Indian Railways sample.
  */
 import { computeForecast } from '../server/src/core/forecast.ts';
 

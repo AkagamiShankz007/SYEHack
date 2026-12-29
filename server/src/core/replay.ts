@@ -42,7 +42,7 @@ function runSinglePass(turns: ReplayTurn[]): ReplayEntry[] {
 }
 
 /**
- * F29 — Deterministic replay harness:
+ * F29, Deterministic replay harness:
  * Replays recorded turns `runs` times and verifies byte-identical SHA-256 hashes,
  * proving zero hidden randomness in the local marking pipeline.
  */

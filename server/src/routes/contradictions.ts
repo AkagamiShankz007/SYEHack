@@ -29,7 +29,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-/** POST /api/contradictions (F24 — cross-chapter contradiction detector) */
+/** POST /api/contradictions (F24, cross-chapter contradiction detector) */
 export async function handleContradictions(req: IncomingMessage, res: ServerResponse): Promise<void> {
   let rawBody: unknown;
   try {

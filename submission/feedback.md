@@ -1,4 +1,4 @@
-# Kitaab Band — Sarvam API Feedback Dossier
+# Kitaab Band, Sarvam API Feedback Dossier
 
 Reproducible findings encountered while integrating and verifying Sarvam APIs on `2026-12-27` – `2026-12-29` (live smoke artifact: `evals/results/smoke-2026-12-28.txt`).
 

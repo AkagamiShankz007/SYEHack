@@ -28,7 +28,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-/** POST /api/preread (F20 — pre-read diagnostic scored via /api/mark) */
+/** POST /api/preread (F20, pre-read diagnostic scored via /api/mark) */
 export async function handlePreread(req: IncomingMessage, res: ServerResponse): Promise<void> {
   let rawBody: unknown;
   try {

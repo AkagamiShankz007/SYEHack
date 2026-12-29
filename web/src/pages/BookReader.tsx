@@ -18,7 +18,7 @@ interface BookReaderProps {
  * - Voice & language selector right inside the Reader (translates the whole text via Mayura and speaks immediately)
  * - Line-by-line Bulbul v4 Listen with Pause / Resume / Stop
  * - Moving visual pointer highlighting & scrolling to the active line being read
- * - Big "Finished reading — Quiz me!" button at the bottom
+ * - Big "Finished reading, so quiz me!" button at the bottom
  */
 export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: BookReaderProps) {
   const { bookId, bookTitle, chapters } = buildChaptersFromActiveBook();
@@ -144,7 +144,7 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
       setAudioNote(null);
       return results;
     } catch {
-      setAudioNote(`Could not translate to ${VOICE_PROFILES[targetLang].label} right now — reading original text.`);
+      setAudioNote(`Could not translate to ${VOICE_PROFILES[targetLang].label} right now, so reading the original text.`);
       setTranslatedLines(null);
       return originals;
     } finally {
@@ -189,7 +189,7 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
         setAudioBusy(false);
 
         if (!res.ok || !data.audioBase64) {
-          setAudioNote('Voice is taking a break — tap any line to read along.');
+          setAudioNote('Voice is taking a break, so tap any line to read along.');
           setPlayState('stopped');
           return;
         }
@@ -206,7 +206,7 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
           audio.onended = () => resolve();
           audio.onerror = () => resolve();
           audio.play().catch(() => {
-            setAudioNote('Browser blocked autoplay — tap Listen again.');
+            setAudioNote('Browser blocked autoplay, so tap Listen again.');
             resolve();
           });
         });
@@ -436,7 +436,7 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
           onQuizSection(bookId, bookTitle, current);
         }}
       >
-        <Icon name="sparkles" size={16} /> Finished reading — Quiz me!
+        <Icon name="sparkles" size={16} /> Finished reading, so quiz me!
       </button>
 
       {chapters.length > 1 ? (

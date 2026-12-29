@@ -1,6 +1,6 @@
 /**
  * Deterministic mishearing triage (v3 §5.3.2).
- * Never mutates verdicts automatically — produces candidate chips for the reader to confirm.
+ * Never mutates verdicts automatically, produces candidate chips for the reader to confirm.
  */
 
 export interface MishearingCandidate {

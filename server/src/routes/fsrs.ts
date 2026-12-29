@@ -35,7 +35,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-/** POST /api/fsrs/refresh (F17 — acoustic-weighted scheduling + due counts) */
+/** POST /api/fsrs/refresh (F17, acoustic-weighted scheduling + due counts) */
 export async function handleFsrsRefresh(req: IncomingMessage, res: ServerResponse): Promise<void> {
   let rawBody: unknown;
   try {

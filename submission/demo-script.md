@@ -1,4 +1,4 @@
-# Kitaab Band — 60-Second Demo Script
+# Kitaab Band, 60-Second Demo Script
 
 1. **0–10s (Home):** Show dark-first mobile PWA (`Kitaab Band · किताब बंद`). Mention zero login.
 2. **10–25s (Returning / Recall):** Pick a line, click **Exact**, click **Check recall**. Point to **`mode: prism`**, **`ink · p=0.974`**, verbatim serif quote, hesitation waveform, and distortion replay.

@@ -27,7 +27,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-/** POST /api/hint (F22 — stall >= 5000 ms) */
+/** POST /api/hint (F22, stall >= 5000 ms) */
 export async function handleHint(req: IncomingMessage, res: ServerResponse): Promise<void> {
   let rawBody: unknown;
   try {

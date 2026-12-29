@@ -21,8 +21,8 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
 }
 
 /**
- * POST /api/audio — synthesize a line via Bulbul v4 Flash.
- * POST /api/audio/readalong — prefetch lines + emit word_timings WS frames (F9).
+ * POST /api/audio, synthesize a line via Bulbul v4 Flash.
+ * POST /api/audio/readalong, prefetch lines + emit word_timings WS frames (F9).
  */
 export async function handleAudio(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if ((req.method ?? 'GET') !== 'POST') {

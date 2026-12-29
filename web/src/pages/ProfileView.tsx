@@ -55,7 +55,7 @@ export function ProfileView({
         <div style={{ fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', color: 'var(--kb-text-muted)' }}>
           Track record
         </div>
-        <div style={{ fontSize: '15px' }}>First prediction for you — come back and check.</div>
+        <div style={{ fontSize: '15px' }}>First prediction for you, so come back and check.</div>
       </div>
 
       <div className="kbj-card" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '14px' }}>

@@ -35,7 +35,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-/** POST /api/share/card — F39 (1080x1350 Memory Fingerprint) + F49 (20s highlight reel). */
+/** POST /api/share/card, F39 (1080x1350 Memory Fingerprint) + F49 (20s highlight reel). */
 export async function handlePostShareCard(req: IncomingMessage, res: ServerResponse): Promise<void> {
   try {
     const body = await readJsonBody(req);
@@ -52,7 +52,7 @@ export async function handlePostShareCard(req: IncomingMessage, res: ServerRespo
   }
 }
 
-/** GET /api/redteam — F44 (24 injection/gaming cases, live pass/fail). */
+/** GET /api/redteam, F44 (24 injection/gaming cases, live pass/fail). */
 export async function handleGetRedteam(_req: IncomingMessage, res: ServerResponse): Promise<void> {
   const report = runRedTeamSuite();
   sendJson(res, 200, report);

@@ -32,7 +32,7 @@ export interface TranscribeOptions {
   fetchImpl?: typeof fetch;
 }
 
-/** Saaras v4 — REST speech-to-text for recall clips (<= 30 s) with `timestamp_granularity=word`. */
+/** Saaras v4, REST speech-to-text for recall clips (<= 30 s) with `timestamp_granularity=word`. */
 export async function transcribeAudioClip(
   audioBuffer: Buffer,
   options: TranscribeOptions = {},

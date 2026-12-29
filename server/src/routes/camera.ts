@@ -26,7 +26,7 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
-/** POST /api/capture/photo — F7 photo OCR -> segmented lines in lineStore. */
+/** POST /api/capture/photo, F7 photo OCR -> segmented lines in lineStore. */
 export async function handleCapturePhoto(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if ((req.method ?? 'GET') !== 'POST') {
     sendJson(res, 405, { error: 'Use POST /api/capture/photo' });
@@ -53,9 +53,9 @@ export async function handleCapturePhoto(req: IncomingMessage, res: ServerRespon
 }
 
 /**
- * POST /api/capture/live — F8 live capture lifecycle:
+ * POST /api/capture/live, F8 live capture lifecycle:
  *   action: "start" | "frame" | "stop"
- * GET  /api/capture/live/:liveId — inspect stats and captured lines.
+ * GET  /api/capture/live/:liveId, inspect stats and captured lines.
  */
 export async function handleLiveCapture(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');

@@ -1,5 +1,5 @@
 /**
- * F2/S1 smoke script — exercises POST /api/session -> WS /ws/recall -> typed retell -> live ink -> done + forecast.
+ * F2/S1 smoke script, exercises POST /api/session -> WS /ws/recall -> typed retell -> live ink -> done + forecast.
  */
 import { createAppServer } from '../server/src/index.ts';
 
