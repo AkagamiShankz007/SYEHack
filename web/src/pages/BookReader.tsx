@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { API_BASE } from '../lib/apiBase.ts';
 import { registerActiveAudio, registerAudioStopListener } from '../lib/audioControl.ts';
@@ -261,7 +262,7 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
     return (
       <div className="kbj-screen">
         <div className="kbj-card" style={{ textAlign: 'center', padding: '32px 18px' }}>
-          <div style={{ fontSize: '42px' }}>📚</div>
+          <div><Icon name="library" size={42} /></div>
           <h2>No book open yet</h2>
           <button type="button" className="kbj-btn" onClick={onGoBooks}>
             Pick a book
@@ -323,7 +324,7 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
             disabled={translating}
             onClick={() => void speakFromLine(activeLineIdx ?? 0)}
           >
-            {translating ? 'Translating…' : '🔊 Listen'}
+            {translating ? 'Translating…' : <><Icon name="volume-2" size={16} /> Listen</>}
           </button>
         ) : (
           <>
@@ -333,7 +334,7 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
               style={{ minHeight: '48px', fontSize: '15px', flex: 1 }}
               onClick={handlePauseResume}
             >
-              {playState === 'paused' ? '▶ Resume' : '⏸ Pause'}
+              {playState === 'paused' ? <><Icon name="play" size={16} /> Resume</> : <><Icon name="pause" size={16} /> Pause</>}
             </button>
             <button
               type="button"
@@ -341,7 +342,7 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
               style={{ minHeight: '48px', fontSize: '15px', width: 'auto', padding: '0 14px' }}
               onClick={stopPlayback}
             >
-              ⏹ Stop
+              <Icon name="square" size={16} /> Stop
             </button>
           </>
         )}
@@ -435,7 +436,7 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
           onQuizSection(bookId, bookTitle, current);
         }}
       >
-        ✨ Finished reading — Quiz me!
+        <Icon name="sparkles" size={16} /> Finished reading — Quiz me!
       </button>
 
       {chapters.length > 1 ? (

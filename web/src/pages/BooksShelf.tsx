@@ -1,4 +1,5 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { Icon } from '../components/Icon.tsx';
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import type { BookLine } from '../../../packages/contracts/index.ts';
 import { getActiveBook, setActiveBook } from '../lib/activeBook.ts';
 import { API_BASE } from '../lib/apiBase.ts';
@@ -175,7 +176,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
     onBookChosen();
   }
 
-  function renderEditableRow(bookId: string, displayTitle: string, meta: string, onOpen: () => void, emoji: string) {
+  function renderEditableRow(bookId: string, displayTitle: string, meta: string, onOpen: () => void, emoji: ReactNode) {
     if (editingBookId === bookId) {
       return (
         <div key={bookId} className="kbj-card" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -257,12 +258,12 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
           className={`kbj-tile ${mode === 'paste' ? 'kbj-tile--active' : ''}`}
           onClick={() => setMode(mode === 'paste' ? 'none' : 'paste')}
         >
-          <span style={{ fontSize: '30px' }}>📝</span>
+          <Icon name="file-text" size={30} />
           <span>Paste text</span>
         </button>
 
         <label className="kbj-tile" style={{ cursor: 'pointer' }}>
-          <span style={{ fontSize: '30px' }}>📁</span>
+          <Icon name="upload" size={30} />
           <span>Pick a file</span>
           <input
             type="file"
@@ -273,7 +274,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
         </label>
 
         <label className="kbj-tile" style={{ cursor: 'pointer' }}>
-          <span style={{ fontSize: '30px' }}>📷</span>
+          <Icon name="camera" size={30} />
           <span>Take photo</span>
           <input
             type="file"
@@ -289,7 +290,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
           className={`kbj-tile ${mode === 'link' ? 'kbj-tile--active' : ''}`}
           onClick={() => setMode(mode === 'link' ? 'none' : 'link')}
         >
-          <span style={{ fontSize: '30px' }}>🔗</span>
+          <Icon name="link-2" size={30} />
           <span>Web link</span>
         </button>
       </div>
@@ -357,14 +358,14 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
       <div>
         <h2 style={{ margin: '8px 0 10px', fontSize: '18px', fontWeight: 800 }}>Your Shelf</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {renderEditableRow(sample.bookId, sampleDisplayTitle, 'Story', openSample, '🦁')}
+          {renderEditableRow(sample.bookId, sampleDisplayTitle, 'Story', openSample, <Icon name="book-marked" size={24} />)}
           {shelf.map((book) =>
             renderEditableRow(
               book.bookId,
               resolveShelfTitle(book),
               `${book.lineCount} lines`,
               () => void openServerBook(book.bookId),
-              '📖',
+              <Icon name="book-open" size={24} />,
             ),
           )}
         </div>

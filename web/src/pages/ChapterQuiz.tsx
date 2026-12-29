@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { API_BASE } from '../lib/apiBase.ts';
 import { registerActiveAudio, registerAudioStopListener } from '../lib/audioControl.ts';
@@ -336,7 +337,7 @@ export function ChapterQuiz({
                 }}
               />
             ))}
-            <span style={{ fontSize: '64px' }} className="kbj-pop">🎉</span>
+            <span className="kbj-pop"><Icon name="party-popper" size={64} color="var(--kb-accent-primary)" /></span>
           </div>
           <h1 style={{ margin: 0, fontSize: '30px', fontWeight: 800 }}>Chapter Finished!</h1>
           <p style={{ margin: 0, color: 'var(--kb-text-secondary)', fontSize: '16px' }}>
@@ -381,7 +382,7 @@ export function ChapterQuiz({
     <div className="kbj-shell">
       <div className="kbj-topbar">
         <button type="button" className="kbj-icon-btn" aria-label="Close" onClick={onExit}>
-          ✕
+          <Icon name="x" size={20} />
         </button>
         <div className="kbj-progress-track">
           <div className="kbj-progress-fill" style={{ width: `${pct}%` }} />
@@ -401,7 +402,7 @@ export function ChapterQuiz({
               className={`kbj-btn ${audioBusy ? 'kbj-btn--danger' : 'kbj-btn--ink'}`}
               onClick={() => void listenOrStop()}
             >
-              {audioBusy ? '⏹ Stop audio' : '🔊 Listen to this part'}
+              {audioBusy ? <><Icon name="square" size={16} /> Stop audio</> : <><Icon name="volume-2" size={16} /> Listen to this part</>}
             </button>
             {audioNote ? (
               <div style={{ fontSize: '14px', color: 'var(--kb-text-secondary)', textAlign: 'center' }}>
@@ -424,14 +425,14 @@ export function ChapterQuiz({
               ))}
             </div>
             <button type="button" className="kbj-btn" onClick={() => void loadQuiz()}>
-              ✨ I finished reading — Quiz me!
+              <Icon name="sparkles" size={16} /> I finished reading — Quiz me!
             </button>
           </>
         ) : null}
 
         {phase === 'loading' ? (
           <div className="kbj-card" style={{ textAlign: 'center', padding: '40px 20px' }}>
-            <div style={{ fontSize: '44px', marginBottom: '10px' }}>✨</div>
+            <div style={{ marginBottom: '10px' }}><Icon name="sparkles" size={44} /></div>
             <div style={{ fontSize: '18px', fontWeight: 800 }}>Making your quiz…</div>
             <div style={{ fontSize: '14px', color: 'var(--kb-text-secondary)', marginTop: '6px' }}>
               Based on what you just read
@@ -504,7 +505,7 @@ export function ChapterQuiz({
               className={`kbj-btn ${recording ? 'kbj-btn--danger' : 'kbj-btn--secondary'}`}
               onClick={() => void toggleMic()}
             >
-              {recording ? '⏹ Stop speaking' : '🎤 Speak a quick summary'}
+              {recording ? <><Icon name="square" size={16} /> Stop speaking</> : <><Icon name="mic" size={16} /> Speak a quick summary</>}
             </button>
             <textarea
               rows={3}
@@ -547,7 +548,7 @@ export function ChapterQuiz({
               color: feedback.kind === 'good' ? 'var(--kb-accent-primary)' : 'var(--kb-state-error)',
             }}
           >
-            {feedback.kind === 'good' ? '✅ ' : '💛 '}
+            {feedback.kind === 'good' ? <Icon name="check-circle-2" size={20} color="#22c55e" /> : '❤️'}{' '}
             {feedback.title}
           </div>
           <div style={{ fontSize: '15px', lineHeight: 1.4 }}>{feedback.detail}</div>
