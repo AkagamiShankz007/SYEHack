@@ -112,7 +112,7 @@ export function JourneyPath({ progress, onStartChapter, onGoBooks }: JourneyPath
             className="kbj-btn"
             onClick={() => onStartChapter(bookId, bookTitle, chapters[activeIdx])}
           >
-            {doneSet.has(chapters[activeIdx].id) ? 'Read & Quiz again' : `Start ${chapters[activeIdx].title}`} →
+            {doneSet.has(chapters[activeIdx].id) ? 'Read & Quiz again' : `Start ${chapters[activeIdx].title}`} ➡️
           </button>
         </div>
       ) : null}
