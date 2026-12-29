@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Icon } from '../components/Icon.tsx';
 import type { HabitState } from '../../../packages/contracts/index.ts';
 import { FIXTURE_HABIT_STATE } from '../../../packages/fixtures/index.ts';
 import { Button, Card, HonestState, ProgressRing, StreakFlame } from '../components/kit/index.tsx';
@@ -91,7 +92,7 @@ export function HabitHome({ onGoToEpisode }: { onGoToEpisode?: () => void }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
           <StreakFlame days={habit.streakDays} />
           <span className="kb-badge" aria-label={`Level ${habit.level}`}>Lvl {habit.level} · {habit.xp} XP</span>
-          <span className="kb-badge" aria-label={`Hearts remaining: ${habit.hearts}`}>♥ {habit.hearts}</span>
+          <span className="kb-badge" aria-label={`Hearts remaining: ${habit.hearts}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Icon name="heart-red" size={14} /> {habit.hearts}</span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--kb-space-4)', marginTop: 'var(--kb-space-4)' }}>

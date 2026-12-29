@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { Icon } from '../Icon.tsx';
 
 export function Button({
   variant = 'primary',
@@ -149,7 +150,7 @@ export function StreakFlame({ days }: { days: number }) {
         borderColor: 'rgba(255, 176, 32, 0.35)',
       }}
     >
-      <span aria-hidden="true">🔥</span> {days}d streak
+      <Icon name="fire" size={14} /> {days}d streak
     </span>
   );
 }

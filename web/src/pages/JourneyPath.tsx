@@ -12,8 +12,7 @@ interface JourneyPathProps {
 }
 
 const OFFSETS = [0, -48, 0, 48];
-// ⭐ stays an emoji by design; the rest are outline icons.
-const NODE_ICONS: (IconName | '⭐')[] = ['book-open', '⭐', 'audio-lines', 'sparkles', 'target', 'award'];
+const NODE_ICONS: IconName[] = ['book-open', 'star', 'audio-lines', 'sparkles', 'target', 'award'];
 
 export function JourneyPath({ progress, onStartChapter, onGoBooks }: JourneyPathProps) {
   const { bookId, bookTitle, chapters } = buildChaptersFromActiveBook();
@@ -97,7 +96,7 @@ export function JourneyPath({ progress, onStartChapter, onGoBooks }: JourneyPath
                 aria-label={`${node.title}: ${isDone ? 'Completed' : isActive ? 'Start reading' : 'Locked'}`}
                 onClick={() => onStartChapter(bookId, bookTitle, node)}
               >
-                {icon === '⭐' ? icon : <Icon name={icon} size={28} />}
+                <Icon name={icon} size={30} />
               </button>
               <span className="kbj-node-label">{node.title}</span>
             </div>

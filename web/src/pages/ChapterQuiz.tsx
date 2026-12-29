@@ -387,7 +387,7 @@ export function ChapterQuiz({
         <div className="kbj-progress-track">
           <div className="kbj-progress-fill" style={{ width: `${pct}%` }} />
         </div>
-        <span className="kbj-stat-pill">❤️ {hearts}</span>
+        <span className="kbj-stat-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Icon name="heart-red" size={14} /> {hearts}</span>
       </div>
 
       <div className="kbj-screen">
@@ -548,7 +548,7 @@ export function ChapterQuiz({
               color: feedback.kind === 'good' ? 'var(--kb-accent-primary)' : 'var(--kb-state-error)',
             }}
           >
-            {feedback.kind === 'good' ? <Icon name="check-circle-2" size={20} color="#22c55e" /> : '❤️'}{' '}
+            {feedback.kind === 'good' ? <Icon name="check-circle-2" size={20} color="#22c55e" /> : <Icon name="heart-red" size={20} />}{' '}
             {feedback.title}
           </div>
           <div style={{ fontSize: '15px', lineHeight: 1.4 }}>{feedback.detail}</div>

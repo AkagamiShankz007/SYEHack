@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from './components/Icon.tsx';
 import type { UiLang } from './i18n/catalogue.ts';
 import { stopAllAppAudio } from './lib/audioControl.ts';
 import {
@@ -182,11 +183,11 @@ export function App() {
             height={28}
             style={{ borderRadius: '7px', objectFit: 'cover', flexShrink: 0 }}
           />
-          <span className="kbj-stat-pill" aria-label={`${progress.streakDays} day streak`}>
-            {progress.streakDays}d streak
+          <span className="kbj-stat-pill" aria-label={`${progress.streakDays} day streak`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <Icon name="fire" size={14} /> {progress.streakDays}d streak
           </span>
-          <span className="kbj-stat-pill" aria-label={`${progress.xp} lines kept`}>
-            {progress.xp} kept
+          <span className="kbj-stat-pill" aria-label={`${progress.xp} lines kept`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <Icon name="star" size={14} /> {progress.xp} kept
           </span>
         </div>
         <button
@@ -194,9 +195,9 @@ export function App() {
           className="kbj-icon-btn"
           aria-label="Switch dark or light theme"
           onClick={toggleTheme}
-          style={{ width: 'auto', padding: '0 10px', fontSize: '13px', fontWeight: 700 }}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
         >
-          {theme === 'dark' ? 'Light' : 'Dark'}
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
         </button>
       </header>
 
