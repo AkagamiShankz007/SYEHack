@@ -130,7 +130,17 @@ export function createAppServer(): http.Server {
       return;
     }
 
-    if (urlPath === '/api/health' && method === 'GET') {
+    if (urlPath === '/api/health' && (method === 'GET' || method === 'HEAD')) {
+      if (method === 'HEAD') {
+        res.writeHead(200, {
+          'Content-Type': 'application/json',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
+          ...getCorsHeaders(),
+        });
+        res.end();
+        return;
+      }
       sendJson(res, 200, {
         ok: true,
         version: '0.1.0',
