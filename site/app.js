@@ -1,5 +1,5 @@
 (function () {
-  var APP_URL = 'https://syehack.onrender.com';
+  var APP_URL = 'https://kitaab-band.onrender.com';
 
   // Theme toggle (shared key kb-theme with the main app)
   var root = document.documentElement;
