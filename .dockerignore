@@ -8,3 +8,6 @@ data
 *.tsbuildinfo
 web/dist
 server/dist
+web/android
+evals/audio
+*.mp4

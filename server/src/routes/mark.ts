@@ -1,6 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { BookLine } from '../../../packages/contracts/index.ts';
-import { FIXTURE_BOOK_ID, FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
 import { lineStore } from '../core/lineStore.ts';
 import { markLines, validateMarkRequest } from '../core/marking.ts';
 import { markQueue } from '../core/markQueue.ts';
@@ -36,7 +35,6 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
 function resolveBookLines(bookId: string): BookLine[] | null {
   const stored = lineStore.get(bookId);
   if (stored) return stored.lines;
-  if (bookId === FIXTURE_BOOK_ID) return FIXTURE_LINES;
   return null;
 }
 
@@ -77,9 +75,11 @@ export async function handleMark(req: IncomingMessage, res: ServerResponse): Pro
     const output = await markQueue.enqueue(() => markLines(parsed.value, lines), 'normal');
 
     sendJson(res, 200, {
+      attemptId: output.attemptId,
       results: output.results,
       summary: output.summary,
       mode: output.mode,
+      ...(output.mishearings ? { mishearings: output.mishearings } : {}),
       queue: {
         depth: markQueue.depth,
         activeCount: markQueue.activeCount,

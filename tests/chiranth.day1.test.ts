@@ -17,6 +17,7 @@ import {
   meetsFinishThreshold,
   PRISM_THRESHOLDS,
 } from '../server/src/core/thresholds.ts';
+import { lineStore } from '../server/src/core/lineStore.ts';
 import { handleMark } from '../server/src/routes/mark.ts';
 import { buildPrismQuestion, scoreLinesWithPrism } from '../server/src/sarvam/prism.ts';
 
@@ -135,6 +136,14 @@ test('F2: scoreLinesWithPrism degrades gracefully to deterministic fallback on u
 });
 
 test('F2: POST /api/mark handles valid batch, demo-lane priority, and honest errors', async () => {
+  const { book: testBook } = lineStore.put({
+    rawText: FIXTURE_LINES.map((l) => l.text).join('\n'),
+    title: 'Fixture Test Book',
+    source: 'curated',
+    format: 'txt',
+    lang: 'en',
+    explicitId: FIXTURE_BOOK_ID,
+  });
   const server = http.createServer(async (req, res) => {
     const url = req.url ?? '/';
     if (url.startsWith('/api/mark') && req.method === 'POST') {
@@ -147,12 +156,12 @@ test('F2: POST /api/mark handles valid batch, demo-lane priority, and honest err
   const baseUrl = `http://127.0.0.1:${port}`;
 
   try {
-    const sampleLines = FIXTURE_LINES.slice(0, 3);
+    const sampleLines = testBook.lines.slice(0, 3);
     const okRes = await fetch(`${baseUrl}/api/mark`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-lane': 'demo' },
       body: JSON.stringify({
-        bookId: FIXTURE_BOOK_ID,
+        bookId: testBook.bookId,
         lineIds: sampleLines.map((l) => l.id),
         answer: sampleLines[0].text,
       }),

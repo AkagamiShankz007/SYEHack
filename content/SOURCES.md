@@ -1,10 +1,10 @@
-# Public-Domain Sample Sources
+# Sample Texts & Sources
 
-1. **The Lion and the Rabbit (`sample-panchatantra-lion-hare`)**
-   - Author: Vishnu Sharma; translation adapted from Arthur W. Ryder (1925).
-   - Basis: Public domain in India and the United States (published 1925).
-   - Retrieved / curated: 2026-12-28.
+All sample books in `content/books/` are public-domain stories or historical facts. None are copied from copyrighted editions or competitor repositories.
 
-2. **Early Railways in India, 1853–1871 (`sample-indian-railways-dates`)**
-   - Basis: Public-domain historical facts with explicit dates and numbers (`1853`, `34 km`, `14 carriages`, `400 guests`, `1854`, `1869`, `6,400 km`) designed to exercise the deterministic number lock.
-   - Curated: 2026-12-28.
+| Book ID | Title | Author / Translator | Language | Public-domain basis | Checked by | Retrieval date |
+|---|---|---|---|---|---|---|
+| `sample-indian-railways-dates` | Early Railways in India (1853–1871) | Historical Chronology (original short factual summary) | English (`en`) | Public historical facts | Team | 2026-12-28 |
+| `sample-panchatantra-lion-hare` | The Lion and the Rabbit | Vishnu Sharma (adapted from Ryder 1925 public-domain tale) | English (`en`) | Public domain (pre-1928 translation) | Team | 2026-12-28 |
+| `sample-premchand-poos-ki-raat` | पूस की रात (Poos ki Raat — excerpt summary) | Munshi Premchand (1930) | Hindi (`hi`) | Public domain in India (author died 1936; >60 years) | not checked by a native reader | 2026-12-29 |
+| `sample-kannada-punyakoti` | ಪುಣ್ಯಕೋಟಿ (Punyakoti — folk tale) | Traditional Kannada folk ballad | Kannada (`kn`) | Traditional public-domain folk tale | not checked by a native reader | 2026-12-29 |

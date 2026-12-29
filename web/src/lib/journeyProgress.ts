@@ -21,8 +21,10 @@ export interface JourneyProgressState {
 
 const PROGRESS_KEY = 'kb_journey_progress_v1';
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+function todayIso(offsetDays = 0): string {
+  // IST calendar day (UTC+05:30)
+  const istMs = Date.now() + 5.5 * 60 * 60 * 1000 + offsetDays * 86400000;
+  return new Date(istMs).toISOString().slice(0, 10);
 }
 
 export function loadJourneyProgress(): JourneyProgressState {
@@ -30,18 +32,23 @@ export function loadJourneyProgress(): JourneyProgressState {
     const raw = localStorage.getItem(PROGRESS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<JourneyProgressState>;
+      const lastDone = typeof parsed.lastDoneDate === 'string' ? parsed.lastDoneDate : null;
+      const rawStreak = typeof parsed.streakDays === 'number' ? parsed.streakDays : 0;
+      const today = todayIso(0);
+      const yesterday = todayIso(-1);
+      const activeStreak = lastDone === today || lastDone === yesterday ? rawStreak : 0;
       return {
         xp: typeof parsed.xp === 'number' ? parsed.xp : 0,
-        streakDays: typeof parsed.streakDays === 'number' ? parsed.streakDays : 1,
-        hearts: typeof parsed.hearts === 'number' ? parsed.hearts : 5,
+        streakDays: activeStreak,
+        hearts: 0,
         completedIds: Array.isArray(parsed.completedIds) ? parsed.completedIds : [],
-        lastDoneDate: typeof parsed.lastDoneDate === 'string' ? parsed.lastDoneDate : null,
+        lastDoneDate: lastDone,
       };
     }
   } catch {
     // Ignore storage read errors.
   }
-  return { xp: 0, streakDays: 1, hearts: 5, completedIds: [], lastDoneDate: null };
+  return { xp: 0, streakDays: 0, hearts: 0, completedIds: [], lastDoneDate: null };
 }
 
 export function saveJourneyProgress(next: JourneyProgressState): void {
@@ -52,23 +59,24 @@ export function saveJourneyProgress(next: JourneyProgressState): void {
   }
 }
 
-export function markChapterCompleted(chapterId: string, earnedXp = 30): JourneyProgressState {
+export function markChapterCompleted(chapterId: string, earnedXp = 0): JourneyProgressState {
   const prev = loadJourneyProgress();
-  const today = todayIso();
+  const today = todayIso(0);
+  const yesterday = todayIso(-1);
   const completedIds = prev.completedIds.includes(chapterId)
     ? prev.completedIds
     : [...prev.completedIds, chapterId];
   const streakDays =
     prev.lastDoneDate === today
       ? Math.max(1, prev.streakDays)
-      : prev.lastDoneDate === new Date(Date.now() - 86400000).toISOString().slice(0, 10)
+      : prev.lastDoneDate === yesterday
         ? prev.streakDays + 1
-        : Math.max(1, prev.streakDays);
+        : 1;
 
   const next: JourneyProgressState = {
-    xp: prev.xp + earnedXp,
+    xp: prev.xp + Math.max(0, earnedXp),
     streakDays,
-    hearts: Math.min(5, Math.max(1, prev.hearts)),
+    hearts: 0,
     completedIds,
     lastDoneDate: today,
   };

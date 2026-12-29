@@ -27,7 +27,10 @@ import { handleContradictions } from './routes/contradictions.ts';
 import { handleClassify } from './routes/classify.ts';
 import { handleGetBenchmark } from './routes/benchmark.ts';
 import { handlePreread } from './routes/preread.ts';
+import { handleGetBook, handleListBooks } from './routes/books.ts';
 import { handleStt } from './routes/stt.ts';
+import { registerSampleBooks } from './core/sampleBooks.ts';
+import { getEstimatedInrToday } from './sarvam/client.ts';
 import { attachRecallWebSocket } from './ws/recall.ts';
 
 const START_TIME = Date.now();
@@ -109,6 +112,7 @@ function tryServeStatic(reqPath: string, method: string, res: http.ServerRespons
 }
 
 export function createAppServer(): http.Server {
+  registerSampleBooks();
   const server = http.createServer(async (req, res) => {
     const rawUrl = req.url ?? '/';
     const urlPath = new URL(rawUrl, 'http://localhost').pathname;
@@ -129,8 +133,11 @@ export function createAppServer(): http.Server {
       sendJson(res, 200, {
         ok: true,
         version: '0.1.0',
+        commit: process.env.RENDER_GIT_COMMIT ?? process.env.APP_COMMIT ?? 'local',
         sarvam: { configured: Boolean(process.env.SARVAM_API_KEY) },
-        db: { ok: true, driver: 'memory' },
+        storage: 'browser',
+        cache: { driver: 'memory', entries: 0 },
+        spendTodayInr: getEstimatedInrToday(),
         uptime_s: Math.round((Date.now() - START_TIME) / 1000),
       });
       return;
@@ -144,6 +151,11 @@ export function createAppServer(): http.Server {
     if (rawUrl.startsWith('/api/momentum') && method === 'GET') return handleGetMomentum(req, res);
     if (rawUrl.startsWith('/api/share/card') && method === 'POST') return handlePostShareCard(req, res);
     if (rawUrl.startsWith('/api/redteam') && method === 'GET') return handleGetRedteam(req, res);
+    if (urlPath === '/api/books' && method === 'GET') return handleListBooks(req, res);
+    if (urlPath.startsWith('/api/books/') && method === 'GET') {
+      const bookId = urlPath.slice('/api/books/'.length);
+      return handleGetBook(req, res, bookId);
+    }
     if (rawUrl.startsWith('/api/mark') && method === 'POST') return handleMark(req, res);
     if (rawUrl.startsWith('/api/fsrs/refresh') && method === 'POST') return handleFsrsRefresh(req, res);
     if (rawUrl.startsWith('/api/contradictions') && method === 'POST') return handleContradictions(req, res);

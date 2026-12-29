@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import type { BookLine, MarkRequest, MarkResult } from '../../../packages/contracts/index.ts';
 import { scoreLinesWithPrism, type PrismMode } from '../sarvam/prism.ts';
 import { isExactQuoteInSource } from './evidence.ts';
+import { findMishearingCandidates, type MishearingCandidate } from './mishearing.ts';
 import { applyNumberQuoteLock } from './numberLock.ts';
 import { classifyProbability, meetsFinishThreshold, PRISM_THRESHOLDS } from './thresholds.ts';
 
@@ -17,9 +19,11 @@ export interface FinishSummary {
 }
 
 export interface MarkBatchOutput {
+  attemptId?: string;
   results: MarkResult[];
   summary: FinishSummary;
   mode: PrismMode;
+  mishearings?: MishearingCandidate[];
 }
 
 /** Validate a MarkRequest against the frozen contract (packages/contracts/index.ts). */
@@ -154,9 +158,14 @@ export async function markLines(
     return applyNumberQuoteLock(line.text, request.answer, baseResult).result;
   });
 
+  const nonInkIds = new Set(results.filter((r) => r.label !== 'ink').map((r) => r.lineId));
+  const mishearings = findMishearingCandidates(orderedLines, request.answer, nonInkIds);
+
   return {
+    attemptId: randomUUID(),
     results,
     summary: finish(results),
     mode,
+    ...(mishearings.length > 0 ? { mishearings } : {}),
   };
 }
