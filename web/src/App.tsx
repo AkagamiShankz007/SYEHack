@@ -7,14 +7,20 @@ import {
   markChapterCompleted,
   type JourneyNode,
 } from './lib/journeyProgress.ts';
+import { Benchmark } from './pages/Benchmark.tsx';
 import { BookReader } from './pages/BookReader.tsx';
 import { BooksShelf } from './pages/BooksShelf.tsx';
 import { ChapterQuiz } from './pages/ChapterQuiz.tsx';
+import { Episodes } from './pages/Episodes.tsx';
+import { HabitHome } from './pages/HabitHome.tsx';
 import { JourneyPath } from './pages/JourneyPath.tsx';
 import { Play } from './pages/Play.tsx';
 import { ProfileView, type LegacyRouteId } from './pages/ProfileView.tsx';
+import { ProofWall } from './pages/ProofWall.tsx';
 import { ReturnStory } from './pages/ReturnStory.tsx';
+import { Review } from './pages/Review.tsx';
 import { Settings } from './pages/Settings.tsx';
+import { ShareCompare } from './pages/ShareCompare.tsx';
 import { Try } from './pages/Try.tsx';
 import { Ops } from './pages/Ops.tsx';
 
@@ -120,6 +126,12 @@ export function App() {
         </div>
         <main className="kbj-screen" style={{ paddingBottom: '32px' }}>
           {legacyRoute === 'try' && <Try />}
+          {legacyRoute === 'episodes' && <Episodes onGoToReturn={() => { setLegacyRoute(null); switchTab('return'); }} />}
+          {legacyRoute === 'progress' && <Review />}
+          {legacyRoute === 'share' && <ShareCompare />}
+          {legacyRoute === 'proof' && <ProofWall />}
+          {legacyRoute === 'benchmark' && <Benchmark />}
+          {legacyRoute === 'habit' && <HabitHome onGoToEpisode={() => setLegacyRoute('episodes')} />}
           {legacyRoute === 'settings' && <Settings />}
           {legacyRoute === 'ops' && <Ops />}
         </main>

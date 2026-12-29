@@ -1,7 +1,16 @@
 import { SUPPORTED_UI_LANGS, VOICE_PROFILES, type UiLang } from '../i18n/catalogue.ts';
 import type { JourneyProgressState } from '../lib/journeyProgress.ts';
 
-export type LegacyRouteId = 'try' | 'settings' | 'ops';
+export type LegacyRouteId =
+  | 'try'
+  | 'episodes'
+  | 'progress'
+  | 'share'
+  | 'proof'
+  | 'ops'
+  | 'benchmark'
+  | 'habit'
+  | 'settings';
 
 interface ProfileViewProps {
   progress: JourneyProgressState;
@@ -66,6 +75,54 @@ export function ProfileView({
           onClick={() => onOpenLegacy('try')}
         >
           Try to fool the judge
+        </button>
+        <button
+          type="button"
+          className="kbj-btn kbj-btn--secondary"
+          style={{ minHeight: '44px' }}
+          onClick={() => onOpenLegacy('episodes')}
+        >
+          Episodes (cliffhangers)
+        </button>
+        <button
+          type="button"
+          className="kbj-btn kbj-btn--secondary"
+          style={{ minHeight: '44px' }}
+          onClick={() => onOpenLegacy('progress')}
+        >
+          Chapter map
+        </button>
+        <button
+          type="button"
+          className="kbj-btn kbj-btn--secondary"
+          style={{ minHeight: '44px' }}
+          onClick={() => onOpenLegacy('share')}
+        >
+          Share card
+        </button>
+        <button
+          type="button"
+          className="kbj-btn kbj-btn--secondary"
+          style={{ minHeight: '44px' }}
+          onClick={() => onOpenLegacy('proof')}
+        >
+          Proof wall
+        </button>
+        <button
+          type="button"
+          className="kbj-btn kbj-btn--secondary"
+          style={{ minHeight: '44px' }}
+          onClick={() => onOpenLegacy('benchmark')}
+        >
+          Benchmark
+        </button>
+        <button
+          type="button"
+          className="kbj-btn kbj-btn--secondary"
+          style={{ minHeight: '44px' }}
+          onClick={() => onOpenLegacy('habit')}
+        >
+          Daily habit
         </button>
         <button
           type="button"
