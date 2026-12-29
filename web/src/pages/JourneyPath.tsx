@@ -3,6 +3,7 @@ import {
   type JourneyNode,
   type JourneyProgressState,
 } from '../lib/journeyProgress.ts';
+import { IconAward, IconBookOpen, IconLock, IconSparkles, IconSpeech, IconTarget } from '../components/Icons.tsx';
 
 interface JourneyPathProps {
   progress: JourneyProgressState;
@@ -11,7 +12,14 @@ interface JourneyPathProps {
 }
 
 const OFFSETS = [0, -48, 0, 48];
-const ICONS = ['📖', '⭐', '🗣️', '✨', '🎯', '🌟'];
+const NODE_ICONS: React.ReactNode[] = [
+  <IconBookOpen size={24} />,
+  '⭐',
+  <IconSpeech size={24} />,
+  <IconSparkles size={24} />,
+  <IconTarget size={24} />,
+  <IconAward size={24} />,
+];
 
 export function JourneyPath({ progress, onStartChapter, onGoBooks }: JourneyPathProps) {
   const { bookId, bookTitle, chapters } = buildChaptersFromActiveBook();
@@ -77,7 +85,7 @@ export function JourneyPath({ progress, onStartChapter, onGoBooks }: JourneyPath
           const isActive = idx === activeIdx && !isDone;
           const isUnlocked = isDone || idx <= activeIdx;
           const offset = OFFSETS[idx % OFFSETS.length];
-          const emoji = isDone ? '✓' : isUnlocked ? ICONS[idx % ICONS.length] : '🔒';
+          const emoji: React.ReactNode = isDone ? '✓' : isUnlocked ? NODE_ICONS[idx % NODE_ICONS.length] : <IconLock size={22} />;
 
           return (
             <div

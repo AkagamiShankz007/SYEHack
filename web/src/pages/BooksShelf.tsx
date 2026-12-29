@@ -8,6 +8,7 @@ import {
   getSampleBook,
   saveCustomBookTitle,
 } from '../lib/journeyProgress.ts';
+import { IconBookOpen, IconBookmark, IconCamera, IconFileText, IconLink, IconUpload } from '../components/Icons.tsx';
 
 interface ShelfItem {
   bookId: string;
@@ -175,7 +176,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
     onBookChosen();
   }
 
-  function renderEditableRow(bookId: string, displayTitle: string, meta: string, onOpen: () => void, emoji: string) {
+  function renderEditableRow(bookId: string, displayTitle: string, meta: string, onOpen: () => void, icon: React.ReactNode) {
     if (editingBookId === bookId) {
       return (
         <div key={bookId} className="kbj-card" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -222,8 +223,8 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
           style={{ flex: 1, minWidth: 0, justifyContent: 'space-between' }}
           onClick={onOpen}
         >
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {emoji} {displayTitle}
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            {icon} {displayTitle}
           </span>
           <span style={{ opacity: 0.7, fontSize: '13px', flexShrink: 0 }}>{meta}</span>
         </button>
@@ -257,12 +258,12 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
           className={`kbj-tile ${mode === 'paste' ? 'kbj-tile--active' : ''}`}
           onClick={() => setMode(mode === 'paste' ? 'none' : 'paste')}
         >
-          <span style={{ fontSize: '30px' }}>📝</span>
+          <span style={{ display: 'inline-flex' }}><IconFileText size={26} /></span>
           <span>Paste text</span>
         </button>
 
         <label className="kbj-tile" style={{ cursor: 'pointer' }}>
-          <span style={{ fontSize: '30px' }}>📁</span>
+          <span style={{ display: 'inline-flex' }}><IconUpload size={26} /></span>
           <span>Pick a file</span>
           <input
             type="file"
@@ -273,7 +274,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
         </label>
 
         <label className="kbj-tile" style={{ cursor: 'pointer' }}>
-          <span style={{ fontSize: '30px' }}>📷</span>
+          <span style={{ display: 'inline-flex' }}><IconCamera size={26} /></span>
           <span>Take photo</span>
           <input
             type="file"
@@ -289,7 +290,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
           className={`kbj-tile ${mode === 'link' ? 'kbj-tile--active' : ''}`}
           onClick={() => setMode(mode === 'link' ? 'none' : 'link')}
         >
-          <span style={{ fontSize: '30px' }}>🔗</span>
+          <span style={{ display: 'inline-flex' }}><IconLink size={26} /></span>
           <span>Web link</span>
         </button>
       </div>
@@ -357,14 +358,14 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
       <div>
         <h2 style={{ margin: '8px 0 10px', fontSize: '18px', fontWeight: 800 }}>Your Shelf</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {renderEditableRow(sample.bookId, sampleDisplayTitle, 'Story', openSample, '🦁')}
+          {renderEditableRow(sample.bookId, sampleDisplayTitle, 'Story', openSample, <IconBookmark size={18} />)}
           {shelf.map((book) =>
             renderEditableRow(
               book.bookId,
               resolveShelfTitle(book),
               `${book.lineCount} lines`,
               () => void openServerBook(book.bookId),
-              '📖',
+              <IconBookOpen size={18} />,
             ),
           )}
         </div>
