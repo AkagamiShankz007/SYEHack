@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="landing/logo.jpg" alt="Kitaab Band logo" width="140" />
+</p>
+
 # Kitaab Band
 
 A book that listens while you speak, marks you live, argues with you, predicts what you will forget word by word, and calls you back to prove it.

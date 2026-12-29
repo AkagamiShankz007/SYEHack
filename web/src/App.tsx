@@ -174,7 +174,14 @@ export function App() {
   return (
     <div className="kbj-shell">
       <header className="kbj-topbar">
-        <div className="kbj-stats">
+        <div className="kbj-stats" style={{ alignItems: 'center' }}>
+          <img
+            src="/logo.jpg"
+            alt="Kitaab Band"
+            width={28}
+            height={28}
+            style={{ borderRadius: '7px', objectFit: 'cover', flexShrink: 0 }}
+          />
           <span className="kbj-stat-pill" aria-label={`${progress.streakDays} day streak`}>
             {progress.streakDays}d streak
           </span>
