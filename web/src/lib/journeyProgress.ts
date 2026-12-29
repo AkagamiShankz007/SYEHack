@@ -14,7 +14,6 @@ export interface JourneyNode {
 export interface JourneyProgressState {
   xp: number;
   streakDays: number;
-  hearts: number;
   completedIds: string[];
   lastDoneDate: string | null;
 }
@@ -40,7 +39,6 @@ export function loadJourneyProgress(): JourneyProgressState {
       return {
         xp: typeof parsed.xp === 'number' ? parsed.xp : 0,
         streakDays: activeStreak,
-        hearts: 0,
         completedIds: Array.isArray(parsed.completedIds) ? parsed.completedIds : [],
         lastDoneDate: lastDone,
       };
@@ -48,7 +46,7 @@ export function loadJourneyProgress(): JourneyProgressState {
   } catch {
     // Ignore storage read errors.
   }
-  return { xp: 0, streakDays: 0, hearts: 0, completedIds: [], lastDoneDate: null };
+  return { xp: 0, streakDays: 0, completedIds: [], lastDoneDate: null };
 }
 
 export function saveJourneyProgress(next: JourneyProgressState): void {
@@ -76,7 +74,6 @@ export function markChapterCompleted(chapterId: string, earnedXp = 0): JourneyPr
   const next: JourneyProgressState = {
     xp: prev.xp + Math.max(0, earnedXp),
     streakDays,
-    hearts: 0,
     completedIds,
     lastDoneDate: today,
   };

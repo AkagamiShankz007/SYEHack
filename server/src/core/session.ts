@@ -9,6 +9,11 @@ const MAX_EVENTS_PER_SESSION = 500;
 export interface SessionRecord {
   id: string;
   bookId: string;
+  sectionId?: string;
+  deviceId?: string;
+  token: string;
+  tokenUsed: boolean;
+  expiresAt: number;
   createdAt: string;
   updatedAt: string;
   lang: string;
@@ -25,6 +30,8 @@ class SessionManager {
 
   create(input: {
     bookId: string;
+    sectionId?: string;
+    deviceId?: string;
     lang?: string;
     demoLane?: boolean;
     sessionId?: string;
@@ -40,6 +47,11 @@ class SessionManager {
     const record: SessionRecord = {
       id,
       bookId: input.bookId,
+      sectionId: input.sectionId,
+      deviceId: input.deviceId,
+      token: randomUUID().replace(/-/g, ''),
+      tokenUsed: false,
+      expiresAt: Date.now() + 10 * 60 * 1000,
       createdAt: now,
       updatedAt: now,
       lang: input.lang ?? 'en',

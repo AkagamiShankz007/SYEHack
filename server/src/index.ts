@@ -28,6 +28,7 @@ import { handleClassify } from './routes/classify.ts';
 import { handleGetBenchmark } from './routes/benchmark.ts';
 import { handlePreread } from './routes/preread.ts';
 import { handleGetBook, handleListBooks } from './routes/books.ts';
+import { handleGenerateLie, handleVerifyLie } from './routes/lie.ts';
 import { handleStt } from './routes/stt.ts';
 import { registerSampleBooks } from './core/sampleBooks.ts';
 import { getEstimatedInrToday } from './sarvam/client.ts';
@@ -151,6 +152,8 @@ export function createAppServer(): http.Server {
     if (rawUrl.startsWith('/api/momentum') && method === 'GET') return handleGetMomentum(req, res);
     if (rawUrl.startsWith('/api/share/card') && method === 'POST') return handlePostShareCard(req, res);
     if (rawUrl.startsWith('/api/redteam') && method === 'GET') return handleGetRedteam(req, res);
+    if (urlPath === '/api/lie' && method === 'POST') return handleGenerateLie(req, res);
+    if (urlPath === '/api/lie/verify' && method === 'POST') return handleVerifyLie(req, res);
     if (urlPath === '/api/books' && method === 'GET') return handleListBooks(req, res);
     if (urlPath.startsWith('/api/books/') && method === 'GET') {
       const bookId = urlPath.slice('/api/books/'.length);

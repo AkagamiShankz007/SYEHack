@@ -6,26 +6,18 @@ import {
   markChapterCompleted,
   type JourneyNode,
 } from './lib/journeyProgress.ts';
-import { Benchmark } from './pages/Benchmark.tsx';
 import { BookReader } from './pages/BookReader.tsx';
 import { BooksShelf } from './pages/BooksShelf.tsx';
 import { ChapterQuiz } from './pages/ChapterQuiz.tsx';
-import { Episodes } from './pages/Episodes.tsx';
-import { HabitHome } from './pages/HabitHome.tsx';
 import { JourneyPath } from './pages/JourneyPath.tsx';
-import { Ops } from './pages/Ops.tsx';
+import { Play } from './pages/Play.tsx';
 import { ProfileView, type LegacyRouteId } from './pages/ProfileView.tsx';
-import { ProofWall } from './pages/ProofWall.tsx';
-import { Read } from './pages/Read.tsx';
-import { Recall } from './pages/Recall.tsx';
 import { ReturnStory } from './pages/ReturnStory.tsx';
-import { Review } from './pages/Review.tsx';
 import { Settings } from './pages/Settings.tsx';
-import { ShareCompare } from './pages/ShareCompare.tsx';
 import { Try } from './pages/Try.tsx';
+import { Ops } from './pages/Ops.tsx';
 
-export type MainTab = 'path' | 'reader' | 'return' | 'books' | 'me';
-type StatInfoId = 'streak' | 'xp' | 'hearts';
+export type MainTab = 'path' | 'reader' | 'return' | 'play' | 'books' | 'me';
 
 function NavIcon({ id }: { id: MainTab }) {
   const props = {
@@ -41,7 +33,6 @@ function NavIcon({ id }: { id: MainTab }) {
 
   switch (id) {
     case 'path':
-      // Winding path with start dot and destination pin
       return (
         <svg {...props}>
           <circle cx="6" cy="18.5" r="2.2" />
@@ -50,7 +41,6 @@ function NavIcon({ id }: { id: MainTab }) {
         </svg>
       );
     case 'reader':
-      // Symmetrical rounded open book with center spine notch
       return (
         <svg {...props}>
           <path d="M12 6.5A4.2 4.2 0 0 0 7.8 4H4.2A1.7 1.7 0 0 0 2.5 5.7v11.6A1.7 1.7 0 0 0 4.2 19h3.6A4.2 4.2 0 0 1 12 20.5" />
@@ -59,15 +49,20 @@ function NavIcon({ id }: { id: MainTab }) {
         </svg>
       );
     case 'return':
-      // Circular return arrow (same as reference)
       return (
         <svg {...props}>
           <path d="M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.2" />
           <path d="M3.5 3.5v4.7h4.7" />
         </svg>
       );
+    case 'play':
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M10 8.5l6 3.5-6 3.5z" />
+        </svg>
+      );
     case 'books':
-      // Books on a shelf (two upright + one leaning)
       return (
         <svg {...props}>
           <path d="M4 19.5V5.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v14" />
@@ -77,7 +72,6 @@ function NavIcon({ id }: { id: MainTab }) {
         </svg>
       );
     case 'me':
-      // Simple profile head & shoulders
       return (
         <svg {...props}>
           <circle cx="12" cy="8" r="3.8" />
@@ -88,39 +82,13 @@ function NavIcon({ id }: { id: MainTab }) {
 }
 
 const TABS: { id: MainTab; label: string }[] = [
-  { id: 'path', label: 'Path' },
+  { id: 'path', label: 'Today' },
   { id: 'reader', label: 'Reader' },
-  { id: 'return', label: 'Return' },
+  { id: 'return', label: 'Tell' },
+  { id: 'play', label: 'Play' },
   { id: 'books', label: 'Books' },
   { id: 'me', label: 'Me' },
 ];
-
-const STAT_INFO: Record<
-  StatInfoId,
-  { emoji: string; title: string; meaning: string; importance: string; action: string }
-> = {
-  streak: {
-    emoji: '🔥',
-    title: 'Reading Streak',
-    meaning: 'How many days in a row you have read or finished a short quiz.',
-    importance: 'Even 5 minutes a day builds a lasting reading habit and helps ideas stick longer.',
-    action: 'Finish one chapter or quiz today to keep your flame glowing tomorrow!',
-  },
-  xp: {
-    emoji: '⭐',
-    title: 'Experience Points (XP)',
-    meaning: 'Points you earn every time you finish reading a chapter and answer its quiz.',
-    importance: 'Tracks how much real reading progress you have made — every 100 XP levels you up.',
-    action: 'Read a part in Reader and tap "Quiz me!" to earn +30 XP.',
-  },
-  hearts: {
-    emoji: '❤️',
-    title: 'Focus Hearts',
-    meaning: 'Friendly energy tokens that remind you to slow down and read carefully.',
-    importance: 'Reading calmly beats rushing — taking a moment to reflect makes remembering effortless.',
-    action: 'Take your time with each chapter; you refill hearts automatically each day.',
-  },
-};
 
 export function App() {
   const [tab, setTab] = useState<MainTab>('path');
@@ -129,7 +97,6 @@ export function App() {
     document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   );
   const [progress, setProgress] = useState(() => loadJourneyProgress());
-  const [statModal, setStatModal] = useState<StatInfoId | null>(null);
   const [activeChapter, setActiveChapter] = useState<{
     bookId: string;
     bookTitle: string;
@@ -147,6 +114,7 @@ export function App() {
 
   function switchTab(next: MainTab) {
     stopAllAppAudio();
+    setProgress(loadJourneyProgress());
     setTab(next);
     window.scrollTo({ top: 0 });
   }
@@ -158,7 +126,7 @@ export function App() {
         bookTitle={activeChapter.bookTitle}
         node={activeChapter.node}
         lang={lang}
-        hearts={progress.hearts}
+        hearts={0}
         startInQuiz={activeChapter.startInQuiz}
         onExit={() => setActiveChapter(null)}
         onComplete={(chapterId, earnedXp) => {
@@ -183,7 +151,7 @@ export function App() {
             ←
           </button>
           <span style={{ fontWeight: 800, fontSize: '16px', textTransform: 'capitalize' }}>
-            {legacyRoute}
+            {legacyRoute === 'ops' ? 'Trace' : legacyRoute}
           </span>
           <button
             type="button"
@@ -191,64 +159,37 @@ export function App() {
             aria-label="Toggle theme"
             onClick={toggleTheme}
           >
-            {theme === 'dark' ? '☀️' : '🌙'}
+            {theme === 'dark' ? 'Light' : 'Dark'}
           </button>
         </div>
         <main className="kbj-screen" style={{ paddingBottom: '32px' }}>
-          {legacyRoute === 'read' && <Read />}
-          {legacyRoute === 'recall' && <Recall />}
-          {legacyRoute === 'habit' && <HabitHome onGoToEpisode={() => setLegacyRoute('episodes')} />}
-          {legacyRoute === 'episodes' && <Episodes onGoToReturn={() => setLegacyRoute('recall')} />}
-          {legacyRoute === 'progress' && <Review />}
-          {legacyRoute === 'share' && <ShareCompare />}
-          {legacyRoute === 'proof' && <ProofWall />}
           {legacyRoute === 'try' && <Try />}
           {legacyRoute === 'settings' && <Settings />}
           {legacyRoute === 'ops' && <Ops />}
-          {legacyRoute === 'benchmark' && <Benchmark />}
         </main>
       </div>
     );
   }
 
-  const info = statModal ? STAT_INFO[statModal] : null;
-
   return (
     <div className="kbj-shell">
       <header className="kbj-topbar">
         <div className="kbj-stats">
-          <button
-            type="button"
-            className="kbj-stat-pill"
-            aria-label={`Streak ${progress.streakDays} days — tap to learn more`}
-            onClick={() => setStatModal('streak')}
-          >
-            🔥 {progress.streakDays}
-          </button>
-          <button
-            type="button"
-            className="kbj-stat-pill"
-            aria-label={`${progress.xp} XP — tap to learn more`}
-            onClick={() => setStatModal('xp')}
-          >
-            ⭐ {progress.xp}
-          </button>
-          <button
-            type="button"
-            className="kbj-stat-pill"
-            aria-label={`${progress.hearts} hearts — tap to learn more`}
-            onClick={() => setStatModal('hearts')}
-          >
-            ❤️ {progress.hearts}
-          </button>
+          <span className="kbj-stat-pill" aria-label={`${progress.streakDays} day streak`}>
+            {progress.streakDays}d streak
+          </span>
+          <span className="kbj-stat-pill" aria-label={`${progress.xp} lines kept`}>
+            {progress.xp} kept
+          </span>
         </div>
         <button
           type="button"
           className="kbj-icon-btn"
-          aria-label="Switch dark or light paper look"
+          aria-label="Switch dark or light theme"
           onClick={toggleTheme}
+          style={{ width: 'auto', padding: '0 10px', fontSize: '13px', fontWeight: 700 }}
         >
-          {theme === 'dark' ? '☀️' : '🌙'}
+          {theme === 'dark' ? 'Light' : 'Dark'}
         </button>
       </header>
 
@@ -267,17 +208,15 @@ export function App() {
           <BookReader
             lang={lang}
             onChangeLang={setLang}
-            onQuizSection={(bookId, bookTitle, node) => {
-              stopAllAppAudio();
-              setActiveChapter({ bookId, bookTitle, node, startInQuiz: true });
+            onQuizSection={() => {
+              switchTab('return');
             }}
             onGoBooks={() => switchTab('books')}
           />
         )}
         {tab === 'return' && <ReturnStory />}
-        {tab === 'books' && (
-          <BooksShelf onBookChosen={() => switchTab('reader')} />
-        )}
+        {tab === 'play' && <Play />}
+        {tab === 'books' && <BooksShelf onBookChosen={() => switchTab('reader')} />}
         {tab === 'me' && (
           <ProfileView
             progress={progress}
@@ -307,45 +246,6 @@ export function App() {
           );
         })}
       </nav>
-
-      {/* Friendly Stat Explanation Modal */}
-      {info ? (
-        <div
-          className="kbj-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={info.title}
-          onClick={() => setStatModal(null)}
-        >
-          <div className="kbj-modal" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span style={{ fontSize: '36px' }}>{info.emoji}</span>
-              <h2 style={{ margin: 0, fontSize: '22px', fontWeight: 800 }}>{info.title}</h2>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--kb-text-muted)', textTransform: 'uppercase' }}>
-                What it means
-              </div>
-              <p style={{ margin: '4px 0 0', fontSize: '15px', lineHeight: 1.5 }}>{info.meaning}</p>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--kb-text-muted)', textTransform: 'uppercase' }}>
-                Why it matters
-              </div>
-              <p style={{ margin: '4px 0 0', fontSize: '15px', lineHeight: 1.5 }}>{info.importance}</p>
-            </div>
-            <div className="kbj-card" style={{ padding: '12px 14px', borderColor: 'var(--kb-accent-primary)' }}>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--kb-accent-primary)', textTransform: 'uppercase' }}>
-                What to do next
-              </div>
-              <p style={{ margin: '4px 0 0', fontSize: '15px', lineHeight: 1.45 }}>{info.action}</p>
-            </div>
-            <button type="button" className="kbj-btn" onClick={() => setStatModal(null)}>
-              Got it!
-            </button>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

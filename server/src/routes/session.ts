@@ -3,10 +3,13 @@ import { metrics } from '../core/metrics.ts';
 import { sessionManager } from '../core/session.ts';
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-  });
+  const allowedOrigin = process.env.ALLOWED_ORIGIN?.trim();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (allowedOrigin) {
+    headers['Access-Control-Allow-Origin'] = allowedOrigin;
+    headers.Vary = 'Origin';
+  }
+  res.writeHead(status, headers);
   res.end(JSON.stringify(body));
 }
 
@@ -37,11 +40,16 @@ export async function handleCreateSession(
       return;
     }
     const lang = typeof body.lang === 'string' ? body.lang : 'en';
+    const sectionId = typeof body.sectionId === 'string' ? body.sectionId.trim() : undefined;
+    const deviceId = typeof body.deviceId === 'string' ? body.deviceId.trim() : undefined;
     const demoLane = Boolean(body.demoLane);
-    const session = sessionManager.create({ bookId, lang, demoLane });
+    const session = sessionManager.create({ bookId, sectionId, deviceId, lang, demoLane });
     sendJson(res, 201, {
       id: session.id,
+      sessionId: session.id,
+      token: session.token,
       bookId: session.bookId,
+      sectionId: session.sectionId,
       lang: session.lang,
       demoLane: session.demoLane,
       wsPath: `/session/${session.id}`,
