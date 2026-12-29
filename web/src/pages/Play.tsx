@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../components/Icon.tsx';
+import { SUPPORTED_UI_LANGS, VOICE_PROFILES, type UiLang } from '../i18n/catalogue.ts';
 import { API_BASE } from '../lib/apiBase.ts';
+import { registerActiveAudio, registerAudioStopListener } from '../lib/audioControl.ts';
 
 interface BookSummary {
   bookId: string;
@@ -24,15 +27,22 @@ interface VerifyPayload {
   message: string;
 }
 
+interface PlayProps {
+  lang: UiLang;
+  onChangeLang: (lang: UiLang) => void;
+}
+
 const LIES_CAUGHT_KEY = 'kb_lies_caught_v1';
 
-export function Play() {
+export function Play({ lang, onChangeLang }: PlayProps) {
   const [books, setBooks] = useState<BookSummary[]>([]);
   const [bookId, setBookId] = useState('sample-indian-railways-dates');
   const [lie, setLie] = useState<LiePayload | null>(null);
   const [loading, setLoading] = useState(false);
-  const [audioUrl, setAudioUrl] = useState<string | null>(null);
-  const [speaking, setSpeaking] = useState(false);
+  const [playState, setPlayState] = useState<'stopped' | 'playing' | 'paused'>('stopped');
+  const [audioBusy, setAudioBusy] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [translatedSummary, setTranslatedSummary] = useState<string | null>(null);
   const [correction, setCorrection] = useState('');
   const [verdict, setVerdict] = useState<VerifyPayload | null>(null);
   const [caughtCount, setCaughtCount] = useState<number>(() => {
@@ -43,6 +53,43 @@ export function Play() {
     }
   });
   const [error, setError] = useState<string | null>(null);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const unregisterAudioRef = useRef<(() => void) | null>(null);
+  const cancelTokenRef = useRef(0);
+  const translationCacheRef = useRef<Map<string, string>>(new Map());
+
+  const displaySummary = translatedSummary ?? lie?.summary ?? '';
+
+  function stopPlayback() {
+    cancelTokenRef.current += 1;
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+        audioRef.current.src = '';
+      } catch {
+        // ignore
+      }
+      audioRef.current = null;
+    }
+    if (unregisterAudioRef.current) {
+      unregisterAudioRef.current();
+      unregisterAudioRef.current = null;
+    }
+    setPlayState('stopped');
+    setAudioBusy(false);
+  }
+
+  useEffect(() => {
+    const unregisterStop = registerAudioStopListener(() => {
+      stopPlayback();
+    });
+    return () => {
+      unregisterStop();
+      stopPlayback();
+    };
+  }, []);
 
   useEffect(() => {
     void fetch(`${API_BASE}/api/books`)
@@ -55,12 +102,47 @@ export function Play() {
       .catch(() => {});
   }, []);
 
+  async function translateSummaryForLang(targetLang: UiLang, currentLie: LiePayload): Promise<string> {
+    if (targetLang === 'en') {
+      setTranslatedSummary(null);
+      return currentLie.summary;
+    }
+    const cacheKey = `${currentLie.bookId}:${currentLie.sectionId}:${currentLie.summary.slice(0, 32)}:${targetLang}`;
+    const cached = translationCacheRef.current.get(cacheKey);
+    if (cached) {
+      setTranslatedSummary(cached);
+      return cached;
+    }
+    setTranslating(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/translate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: currentLie.summary, targetLang }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as { translated?: string };
+      const out = data.translated?.trim() ? data.translated.trim() : currentLie.summary;
+      translationCacheRef.current.set(cacheKey, out);
+      setTranslatedSummary(out);
+      return out;
+    } catch {
+      setTranslatedSummary(null);
+      setError(`Could not translate to ${VOICE_PROFILES[targetLang].label} right now. Playing original text.`);
+      return currentLie.summary;
+    } finally {
+      setTranslating(false);
+    }
+  }
+
   async function loadLie(targetBookId: string, fresh = false) {
+    stopPlayback();
     setLoading(true);
     setError(null);
     setVerdict(null);
     setCorrection('');
-    setAudioUrl(null);
+    setTranslatedSummary(null);
     try {
       const res = await fetch(`${API_BASE}/api/lie`, {
         method: 'POST',
@@ -73,6 +155,9 @@ export function Play() {
       } else {
         const data = (await res.json()) as LiePayload;
         setLie(data);
+        if (lang !== 'en') {
+          void translateSummaryForLang(lang, data);
+        }
       }
     } catch {
       setError('Server unreachable.');
@@ -83,38 +168,99 @@ export function Play() {
 
   useEffect(() => {
     void loadLie(bookId, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookId]);
 
-  async function listenToLie() {
+  async function speakSummary(textOverride?: string, langOverride?: UiLang) {
     if (!lie) return;
-    setSpeaking(true);
+    const text = (textOverride ?? displaySummary).trim();
+    const activeLang = langOverride ?? lang;
+    if (!text) return;
+
+    stopPlayback();
+    const token = cancelTokenRef.current + 1;
+    cancelTokenRef.current = token;
+    setAudioBusy(true);
+    setPlayState('playing');
     setError(null);
+
     try {
       const res = await fetch(`${API_BASE}/api/audio`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          text: lie.summary,
-          lang: 'en',
-          speaker: 'rustom_en_suspense',
+          text,
+          lang: activeLang,
+          speaker: VOICE_PROFILES[activeLang].bulbulVoiceId,
         }),
       });
+      if (cancelTokenRef.current !== token) return;
       if (!res.ok) {
         setError('Voice playback unavailable right now.');
+        setPlayState('stopped');
+        setAudioBusy(false);
         return;
       }
       const data = (await res.json()) as { audioBase64?: string; mimeType?: string };
-      if (data.audioBase64) {
-        const url = `data:${data.mimeType ?? 'audio/mpeg'};base64,${data.audioBase64}`;
-        setAudioUrl(url);
-        const audio = new Audio(url);
-        await audio.play();
+      if (cancelTokenRef.current !== token) return;
+      setAudioBusy(false);
+
+      if (!data.audioBase64) {
+        setError('Voice playback unavailable right now.');
+        setPlayState('stopped');
+        return;
       }
+
+      const url = `data:${data.mimeType ?? 'audio/mpeg'};base64,${data.audioBase64}`;
+      const audio = new Audio(url);
+      if (cancelTokenRef.current !== token) {
+        audio.src = '';
+        return;
+      }
+      audioRef.current = audio;
+      unregisterAudioRef.current = registerActiveAudio(audio);
+      audio.onended = () => {
+        if (cancelTokenRef.current === token) stopPlayback();
+      };
+      audio.onerror = () => {
+        if (cancelTokenRef.current === token) {
+          setError('Voice playback unavailable right now.');
+          stopPlayback();
+        }
+      };
+      await audio.play();
     } catch {
-      setError('Voice playback unavailable right now.');
-    } finally {
-      setSpeaking(false);
+      if (cancelTokenRef.current === token) {
+        setError('Voice playback unavailable right now.');
+        stopPlayback();
+      }
     }
+  }
+
+  function handlePauseResume() {
+    if (playState === 'playing' && audioRef.current) {
+      audioRef.current.pause();
+      setPlayState('paused');
+    } else if (playState === 'paused') {
+      if (audioRef.current && audioRef.current.paused && !audioRef.current.ended) {
+        setPlayState('playing');
+        void audioRef.current.play().catch(() => {
+          setError('Tap Listen again to play.');
+          stopPlayback();
+        });
+      } else {
+        void speakSummary();
+      }
+    }
+  }
+
+  async function handleVoiceChange(nextLang: UiLang) {
+    if (nextLang === lang) return;
+    stopPlayback();
+    onChangeLang(nextLang);
+    if (!lie) return;
+    const translated = await translateSummaryForLang(nextLang, lie);
+    await speakSummary(translated, nextLang);
   }
 
   async function submitCorrection(giveUp = false) {
@@ -193,31 +339,90 @@ export function Play() {
       {lie && !loading && (
         <div className="kbj-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: 'var(--kb-text-muted)' }}>
-            <span>{lie.sectionTitle}</span>
+            <span>
+              {lie.sectionTitle}
+              {lang !== 'en' && translatedSummary ? ` · ${VOICE_PROFILES[lang].label}` : ''}
+            </span>
             <span>{lie.source === '105b' ? 'Sarvam 105B' : 'Template'} · AI voice</span>
           </div>
 
-          <p style={{ margin: 0, fontSize: '17px', lineHeight: 1.55 }}>{lie.summary}</p>
+          <p style={{ margin: 0, fontSize: '17px', lineHeight: 1.55 }}>{displaySummary}</p>
 
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="kbj-btn"
-              style={{ flex: 1, minHeight: '44px' }}
-              onClick={listenToLie}
-              disabled={speaking}
+          {/* Reader-matching Listen / Pause / Resume / Stop + Voice Selector */}
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            {playState === 'stopped' ? (
+              <button
+                type="button"
+                className="kbj-btn kbj-btn--ink"
+                style={{ minHeight: '48px', fontSize: '15px', flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                disabled={translating}
+                onClick={() => void speakSummary()}
+              >
+                {translating ? (
+                  'Translating…'
+                ) : (
+                  <>
+                    <Icon name="volume-2" size={18} /> Listen
+                  </>
+                )}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="kbj-btn kbj-btn--amber"
+                  style={{ minHeight: '48px', fontSize: '15px', flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  onClick={handlePauseResume}
+                  disabled={audioBusy}
+                >
+                  {audioBusy ? (
+                    'Loading voice…'
+                  ) : playState === 'paused' ? (
+                    <>
+                      <Icon name="play" size={16} /> Resume
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="pause" size={16} /> Pause
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="kbj-btn kbj-btn--danger"
+                  style={{ minHeight: '48px', fontSize: '15px', width: 'auto', padding: '0 14px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  onClick={stopPlayback}
+                >
+                  <Icon name="square" size={15} /> Stop
+                </button>
+              </>
+            )}
+
+            <select
+              id="kb-play-voice"
+              name="playVoice"
+              className="kbj-voice-select"
+              aria-label="Choose narrator voice and language"
+              value={lang}
+              disabled={translating}
+              onChange={(e) => void handleVoiceChange(e.target.value as UiLang)}
             >
-              {speaking ? 'Loading voice…' : audioUrl ? 'Play again' : 'Listen'}
-            </button>
-            <button
-              type="button"
-              className="kbj-btn kbj-btn--secondary"
-              style={{ minHeight: '44px' }}
-              onClick={() => void loadLie(bookId, true)}
-            >
-              Another lie
-            </button>
+              {SUPPORTED_UI_LANGS.map((id) => (
+                <option key={id} value={id}>
+                  {VOICE_PROFILES[id].label}
+                </option>
+              ))}
+            </select>
           </div>
+
+          <button
+            type="button"
+            className="kbj-btn kbj-btn--secondary"
+            style={{ minHeight: '44px' }}
+            onClick={() => void loadLie(bookId, true)}
+          >
+            Another lie
+          </button>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '4px' }}>
             <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kb-text-muted)' }}>
@@ -233,11 +438,11 @@ export function Play() {
             />
           </label>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <button
               type="button"
               className="kbj-btn"
-              style={{ flex: 1, minHeight: '44px' }}
+              style={{ minHeight: '48px', fontSize: '15px' }}
               onClick={() => void submitCorrection(false)}
               disabled={!correction.trim()}
             >
@@ -246,7 +451,7 @@ export function Play() {
             <button
               type="button"
               className="kbj-btn kbj-btn--secondary"
-              style={{ minHeight: '44px' }}
+              style={{ minHeight: '48px', fontSize: '15px' }}
               onClick={() => void submitCorrection(true)}
             >
               Give up

@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { API_BASE } from '../lib/apiBase.ts';
 import { registerActiveAudio, registerAudioStopListener } from '../lib/audioControl.ts';
 import { buildChaptersFromActiveBook, type JourneyNode } from '../lib/journeyProgress.ts';
+import { acquireWakeLock, releaseWakeLock } from '../lib/wakeLock.ts';
 import { SUPPORTED_UI_LANGS, VOICE_PROFILES, type UiLang } from '../i18n/catalogue.ts';
 
 interface BookReaderProps {
   lang: UiLang;
+  initialPartIdx?: number;
   onChangeLang: (lang: UiLang) => void;
   onQuizSection: (bookId: string, bookTitle: string, node: JourneyNode) => void;
   onGoBooks: () => void;
@@ -20,9 +22,9 @@ interface BookReaderProps {
  * - Moving visual pointer highlighting & scrolling to the active line being read
  * - Big "Finished reading, so quiz me!" button at the bottom
  */
-export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: BookReaderProps) {
+export function BookReader({ lang, initialPartIdx = 0, onChangeLang, onQuizSection, onGoBooks }: BookReaderProps) {
   const { bookId, bookTitle, chapters } = buildChaptersFromActiveBook();
-  const [partIdx, setPartIdx] = useState(0);
+  const [partIdx, setPartIdx] = useState(initialPartIdx);
   const [playState, setPlayState] = useState<'stopped' | 'playing' | 'paused'>('stopped');
   const [activeLineIdx, setActiveLineIdx] = useState<number | null>(null);
   const [audioBusy, setAudioBusy] = useState(false);
@@ -36,6 +38,19 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
   const lineRefs = useRef<Array<HTMLDivElement | null>>([]);
   const cancelTokenRef = useRef(0);
   const translationCacheRef = useRef<Map<string, string[]>>(new Map());
+  const audioPrefetchRef = useRef<Map<string, Promise<{ audioBase64: string; mimeType: string } | null>>>(new Map());
+
+  useEffect(() => {
+    setPartIdx(initialPartIdx);
+  }, [initialPartIdx, bookId]);
+
+  useEffect(() => {
+    // Keep the phone screen awake while reading or listening.
+    void acquireWakeLock();
+    return () => {
+      releaseWakeLock();
+    };
+  }, []);
 
   const safeIdx = Math.min(partIdx, Math.max(0, chapters.length - 1));
   const current = chapters[safeIdx];
@@ -162,6 +177,32 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
     setPlayState('playing');
     playStateRef.current = 'playing';
 
+    const fetchLineAudio = (text: string, targetLang: UiLang) => {
+      const key = `${targetLang}:${VOICE_PROFILES[targetLang].bulbulVoiceId}:${text}`;
+      const existing = audioPrefetchRef.current.get(key);
+      if (existing) return existing;
+      const promise = fetch(`${API_BASE}/api/audio`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          lang: targetLang,
+          speaker: VOICE_PROFILES[targetLang].bulbulVoiceId,
+        }),
+      })
+        .then(async (res) => {
+          const data = (await res.json().catch(() => ({}))) as {
+            audioBase64?: string;
+            mimeType?: string;
+          };
+          if (!res.ok || !data.audioBase64) return null;
+          return { audioBase64: data.audioBase64, mimeType: data.mimeType ?? 'audio/mpeg' };
+        })
+        .catch(() => null);
+      audioPrefetchRef.current.set(key, promise);
+      return promise;
+    };
+
     for (let i = startIdx; i < linesToRead.length; i += 1) {
       if (cancelTokenRef.current !== token) return;
       const text = linesToRead[i];
@@ -170,31 +211,25 @@ export function BookReader({ lang, onChangeLang, onQuizSection, onGoBooks }: Boo
       setActiveLineIdx(i);
       setAudioBusy(true);
 
-      try {
-        const res = await fetch(`${API_BASE}/api/audio`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text,
-            lang: activeLang,
-            speaker: VOICE_PROFILES[activeLang].bulbulVoiceId,
-          }),
-        });
-        if (cancelTokenRef.current !== token) return;
+      // Start prefetching the NEXT line right away so playback stays gapless.
+      let nextIdx = i + 1;
+      while (nextIdx < linesToRead.length && !linesToRead[nextIdx]?.trim()) nextIdx += 1;
+      if (nextIdx < linesToRead.length) {
+        void fetchLineAudio(linesToRead[nextIdx], activeLang);
+      }
 
-        const data = (await res.json().catch(() => ({}))) as {
-          audioBase64?: string;
-          mimeType?: string;
-        };
+      try {
+        const audioData = await fetchLineAudio(text, activeLang);
+        if (cancelTokenRef.current !== token) return;
         setAudioBusy(false);
 
-        if (!res.ok || !data.audioBase64) {
+        if (!audioData) {
           setAudioNote('Voice is taking a break, so tap any line to read along.');
           setPlayState('stopped');
           return;
         }
 
-        const audio = new Audio(`data:${data.mimeType ?? 'audio/mpeg'};base64,${data.audioBase64}`);
+        const audio = new Audio(`data:${audioData.mimeType};base64,${audioData.audioBase64}`);
         if (cancelTokenRef.current !== token) {
           audio.src = '';
           return;

@@ -4,6 +4,7 @@ import { lineStore } from './lineStore.ts';
 import { metrics } from './metrics.ts';
 import { sessionManager } from './session.ts';
 import { parseDocumentImage } from '../sarvam/docai.ts';
+import { resolveSarvamLanguageCode } from '../sarvam/languages.ts';
 
 export type CaptureQuality = 'clean' | 'skewed' | 'low-text';
 
@@ -113,10 +114,12 @@ export async function capturePageToLines(input: CapturePhotoInput): Promise<Capt
       throw new Error('Provide imageBase64 for Sarvam Document AI OCR or an explicit fixtureId.');
     }
     const buffer = Buffer.from(input.imageBase64, 'base64');
+    const ocrLanguage = resolveSarvamLanguageCode(input.lang ?? 'en', 'docai');
     rawOcr = await parseDocumentImage(
       buffer,
       input.filename ?? 'page.jpg',
       input.mimeType ?? 'image/jpeg',
+      { language: ocrLanguage },
     );
   }
 

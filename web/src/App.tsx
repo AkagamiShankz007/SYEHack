@@ -35,7 +35,7 @@ function NavIcon({ id }: { id: MainTab }) {
     case 'return':
       return <Icon name="nav-tell" size={24} />;
     case 'play':
-      return <Icon name="nav-play" size={24} />;
+      return <Icon name="nav-spot" size={24} />;
     case 'books':
       return <Icon name="nav-books" size={24} />;
     case 'me':
@@ -43,11 +43,28 @@ function NavIcon({ id }: { id: MainTab }) {
   }
 }
 
+type StatInfoId = 'streak' | 'exp';
+
+const STAT_INFO: Record<StatInfoId, { title: string; icon: 'fire' | 'star'; body: string; tip: string }> = {
+  streak: {
+    title: 'Daily Streak',
+    icon: 'fire',
+    body: 'Days in a row you read or retold a story.',
+    tip: 'Finish one short recall each day to keep it going.',
+  },
+  exp: {
+    title: 'Experience (exp)',
+    icon: 'star',
+    body: 'Earned every time you keep lines during recall or finish a chapter.',
+    tip: 'Higher exp tracks how much you actually remember.',
+  },
+};
+
 const TABS: { id: MainTab; label: string }[] = [
-  { id: 'path', label: 'Today' },
+  { id: 'path', label: 'Path' },
   { id: 'reader', label: 'Reader' },
   { id: 'return', label: 'Tell' },
-  { id: 'play', label: 'Lie' },
+  { id: 'play', label: 'Spot' },
   { id: 'books', label: 'Books' },
   { id: 'me', label: 'Me' },
 ];
@@ -59,6 +76,8 @@ export function App() {
     document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   );
   const [progress, setProgress] = useState(() => loadJourneyProgress());
+  const [statModal, setStatModal] = useState<StatInfoId | null>(null);
+  const [readerPartIdx, setReaderPartIdx] = useState(0);
   const [activeChapter, setActiveChapter] = useState<{
     bookId: string;
     bookTitle: string;
@@ -150,12 +169,24 @@ export function App() {
             height={28}
             style={{ borderRadius: '7px', objectFit: 'cover', flexShrink: 0 }}
           />
-          <span className="kbj-stat-pill" aria-label={`${progress.streakDays} day streak`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Icon name="fire" size={14} /> {progress.streakDays}d streak
-          </span>
-          <span className="kbj-stat-pill" aria-label={`${progress.xp} lines kept`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Icon name="star" size={14} /> {progress.xp} kept
-          </span>
+          <button
+            type="button"
+            className="kbj-stat-pill"
+            aria-label={`${progress.streakDays} day streak — tap for info`}
+            onClick={() => setStatModal('streak')}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+          >
+            <Icon name="fire" size={14} /> {progress.streakDays}d
+          </button>
+          <button
+            type="button"
+            className="kbj-stat-pill"
+            aria-label={`${progress.xp} exp — tap for info`}
+            onClick={() => setStatModal('exp')}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+          >
+            <Icon name="star" size={14} /> {progress.xp} exp
+          </button>
         </div>
         <button
           type="button"
@@ -172,9 +203,9 @@ export function App() {
         {tab === 'path' && (
           <JourneyPath
             progress={progress}
-            onStartChapter={(bookId, bookTitle, node) => {
-              stopAllAppAudio();
-              setActiveChapter({ bookId, bookTitle, node, startInQuiz: false });
+            onStartChapter={(_bookId, _bookTitle, node) => {
+              setReaderPartIdx(node.index);
+              switchTab('reader');
             }}
             onGoBooks={() => switchTab('books')}
           />
@@ -182,6 +213,7 @@ export function App() {
         {tab === 'reader' && (
           <BookReader
             lang={lang}
+            initialPartIdx={readerPartIdx}
             onChangeLang={setLang}
             onQuizSection={() => {
               switchTab('return');
@@ -190,8 +222,8 @@ export function App() {
           />
         )}
         {tab === 'return' && <ReturnStory />}
-        {tab === 'play' && <Play />}
-        {tab === 'books' && <BooksShelf onBookChosen={() => switchTab('reader')} />}
+        {tab === 'play' && <Play lang={lang} onChangeLang={setLang} />}
+        {tab === 'books' && <BooksShelf lang={lang} onBookChosen={() => { setReaderPartIdx(0); switchTab('reader'); }} />}
         {tab === 'me' && (
           <ProfileView
             progress={progress}
@@ -221,6 +253,34 @@ export function App() {
           );
         })}
       </nav>
+
+      {statModal ? (
+        <div
+          className="kbj-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={STAT_INFO[statModal].title}
+          onClick={() => setStatModal(null)}
+        >
+          <div className="kbj-modal" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Icon name={STAT_INFO[statModal].icon} size={28} />
+              <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}>
+                {STAT_INFO[statModal].title}
+              </h2>
+            </div>
+            <p style={{ margin: 0, fontSize: '15px', lineHeight: 1.45 }}>
+              {STAT_INFO[statModal].body}
+            </p>
+            <p style={{ margin: 0, fontSize: '14px', color: 'var(--kb-text-secondary)', lineHeight: 1.4 }}>
+              {STAT_INFO[statModal].tip}
+            </p>
+            <button type="button" className="kbj-btn" style={{ minHeight: '46px' }} onClick={() => setStatModal(null)}>
+              Got it
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

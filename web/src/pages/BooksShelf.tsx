@@ -1,6 +1,7 @@
 import { Icon } from '../components/Icon.tsx';
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import type { BookLine } from '../../../packages/contracts/index.ts';
+import { SUPPORTED_UI_LANGS, VOICE_PROFILES, type UiLang } from '../i18n/catalogue.ts';
 import { getActiveBook, setActiveBook } from '../lib/activeBook.ts';
 import { API_BASE } from '../lib/apiBase.ts';
 import {
@@ -9,6 +10,7 @@ import {
   getSampleBook,
   saveCustomBookTitle,
 } from '../lib/journeyProgress.ts';
+import { getLocalBook, loadLocalBooks, renameLocalBook, saveLocalBook } from '../lib/localShelf.ts';
 
 interface ShelfItem {
   bookId: string;
@@ -18,11 +20,13 @@ interface ShelfItem {
 }
 
 interface BooksShelfProps {
+  lang?: UiLang;
   onBookChosen: () => void;
 }
 
-export function BooksShelf({ onBookChosen }: BooksShelfProps) {
-  const [mode, setMode] = useState<'none' | 'paste' | 'link'>('none');
+export function BooksShelf({ lang = 'en', onBookChosen }: BooksShelfProps) {
+  const [mode, setMode] = useState<'none' | 'paste' | 'photo' | 'link'>('none');
+  const [ocrLang, setOcrLang] = useState<UiLang>(lang);
   const [pasteTitle, setPasteTitle] = useState('');
   const [pasteText, setPasteText] = useState('');
   const [urlText, setUrlText] = useState('');
@@ -48,6 +52,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
 
   function commitBookTitle(bookId: string) {
     const cleaned = saveCustomBookTitle(bookId, draftTitle);
+    renameLocalBook(bookId, cleaned);
     const active = getActiveBook();
     if (active && active.bookId === bookId) {
       setActiveBook({ ...active, title: cleaned });
@@ -56,15 +61,33 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
     setTitleRevision((r) => r + 1);
   }
 
+  function mergeWithLocalShelf(serverBooks: ShelfItem[]): ShelfItem[] {
+    const byId = new Map<string, ShelfItem>();
+    for (const lb of loadLocalBooks()) {
+      byId.set(lb.bookId, {
+        bookId: lb.bookId,
+        title: lb.title,
+        lineCount: lb.lines.length,
+        source: lb.source,
+      });
+    }
+    for (const sb of serverBooks) {
+      byId.set(sb.bookId, sb);
+    }
+    return [...byId.values()];
+  }
+
   async function loadShelf() {
+    // Show locally persisted books immediately even before the server responds.
+    setShelf(mergeWithLocalShelf([]));
     try {
       const res = await fetch(`${API_BASE}/api/intake/books`);
       if (res.ok) {
         const data = (await res.json()) as { books?: ShelfItem[] };
-        if (data.books) setShelf(data.books);
+        if (data.books) setShelf(mergeWithLocalShelf(data.books));
       }
     } catch {
-      // Offline, while the sample story still works.
+      // Offline — locally saved books and sample story remain available.
     }
   }
 
@@ -93,6 +116,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
       }
       const smartTitle = deriveStoryTitle(data.title ?? String(payload.title ?? ''), data.lines, data.bookId);
       saveCustomBookTitle(data.bookId, smartTitle);
+      saveLocalBook({ bookId: data.bookId, title: smartTitle, lines: data.lines, source: String(payload.mode ?? 'intake') });
       setActiveBook({ bookId: data.bookId, title: smartTitle, lines: data.lines });
       await loadShelf();
       onBookChosen();
@@ -134,6 +158,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
           filename: file.name,
           mimeType: file.type || 'image/jpeg',
           title: file.name,
+          lang: ocrLang === 'hinglish' ? 'hi' : ocrLang,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -148,6 +173,7 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
       }
       const smartTitle = deriveStoryTitle(data.title ?? file.name, data.lines, data.bookId);
       saveCustomBookTitle(data.bookId, smartTitle);
+      saveLocalBook({ bookId: data.bookId, title: smartTitle, lines: data.lines, source: 'camera' });
       setActiveBook({ bookId: data.bookId, title: smartTitle, lines: data.lines });
       await loadShelf();
       onBookChosen();
@@ -161,14 +187,25 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
   async function openServerBook(bookId: string) {
     try {
       const res = await fetch(`${API_BASE}/api/intake/books/${encodeURIComponent(bookId)}`);
-      if (!res.ok) return;
-      const data = (await res.json()) as { bookId: string; title: string; lines: BookLine[] };
-      const syncedTitle = deriveStoryTitle(data.title, data.lines, data.bookId);
-      setActiveBook({ bookId: data.bookId, title: syncedTitle, lines: data.lines });
-      onBookChosen();
+      if (res.ok) {
+        const data = (await res.json()) as { bookId: string; title: string; lines: BookLine[] };
+        const syncedTitle = deriveStoryTitle(data.title, data.lines, data.bookId);
+        saveLocalBook({ bookId: data.bookId, title: syncedTitle, lines: data.lines, source: 'server' });
+        setActiveBook({ bookId: data.bookId, title: syncedTitle, lines: data.lines });
+        onBookChosen();
+        return;
+      }
     } catch {
-      setMessage('Could not open book right now.');
+      // Fall back to locally saved copy below.
     }
+    const local = getLocalBook(bookId);
+    if (local) {
+      const syncedTitle = deriveStoryTitle(local.title, local.lines, local.bookId);
+      setActiveBook({ bookId: local.bookId, title: syncedTitle, lines: local.lines });
+      onBookChosen();
+      return;
+    }
+    setMessage('Could not open book right now.');
   }
 
   function openSample() {
@@ -273,17 +310,14 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
           />
         </label>
 
-        <label className="kbj-tile" style={{ cursor: 'pointer' }}>
+        <button
+          type="button"
+          className={`kbj-tile ${mode === 'photo' ? 'kbj-tile--active' : ''}`}
+          onClick={() => setMode(mode === 'photo' ? 'none' : 'photo')}
+        >
           <Icon name="camera" size={30} />
           <span>Take photo</span>
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={(e) => void handlePhoto(e)}
-            style={{ display: 'none' }}
-          />
-        </label>
+        </button>
 
         <button
           type="button"
@@ -326,6 +360,49 @@ export function BooksShelf({ onBookChosen }: BooksShelfProps) {
           >
             {busy ? 'Adding…' : 'Start reading this →'}
           </button>
+        </div>
+      ) : null}
+
+      {mode === 'photo' ? (
+        <div className="kbj-card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--kb-text-secondary)' }}>
+              Page language (OCR)
+            </span>
+            <select
+              className="kbj-input"
+              style={{ minHeight: '44px', padding: '8px 12px', fontSize: '15px' }}
+              value={ocrLang}
+              onChange={(e) => setOcrLang(e.target.value as UiLang)}
+            >
+              {SUPPORTED_UI_LANGS.filter((l) => l !== 'hinglish').map((id) => (
+                <option key={id} value={id}>
+                  {VOICE_PROFILES[id].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <label className="kbj-btn" style={{ cursor: 'pointer', minHeight: '48px', fontSize: '14px' }}>
+              <Icon name="camera" size={18} /> Camera
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={(e) => void handlePhoto(e)}
+                style={{ display: 'none' }}
+              />
+            </label>
+            <label className="kbj-btn kbj-btn--secondary" style={{ cursor: 'pointer', minHeight: '48px', fontSize: '14px' }}>
+              <Icon name="upload" size={18} /> Gallery
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handlePhoto(e)}
+                style={{ display: 'none' }}
+              />
+            </label>
+          </div>
         </div>
       ) : null}
 
