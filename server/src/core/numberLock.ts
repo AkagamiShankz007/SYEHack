@@ -107,7 +107,11 @@ export function extractQuotedPhrases(text: string): string[] {
  * Detect digit or verbatim quote drift between source text and reader answer/span.
  * Also detects extra/wrong numbers in the reader's span when the line contains numbers.
  */
-export function detectNumberOrQuoteDrift(sourceText: string, answer: string): DriftCheckResult {
+export function detectNumberOrQuoteDrift(
+  sourceText: string,
+  answer: string,
+  otherSectionNumbers?: Set<string>,
+): DriftCheckResult {
   const sourceNumbers = extractNumbers(sourceText);
   const answerNumbers = extractNumbers(answer);
   const sourceNumberSet = new Set(sourceNumbers.map((n) => n.replace(/,/g, '')));
@@ -115,12 +119,16 @@ export function detectNumberOrQuoteDrift(sourceText: string, answer: string): Dr
 
   let lock: LockDetail | undefined;
 
-  // 1) Wrong number introduced in reader's span for a line that has numbers
+  // 1) Wrong number introduced in reader's span for a line that has numbers.
+  //    Ignore numbers that legitimately belong to other lines in the same section.
   const extraAnswerNumber = sourceNumbers.length > 0
-    ? answerNumbers.find((num) => !sourceNumberSet.has(num.replace(/,/g, '')))
+    ? answerNumbers.find((num) => {
+        const clean = num.replace(/,/g, '');
+        return !sourceNumberSet.has(clean) && !(otherSectionNumbers?.has(clean) ?? false);
+      })
     : undefined;
 
-  // 2) Missing number from source line when the reader gave a different number
+  // 2) Missing number from source line
   const missingSourceNumber = sourceNumbers.find((num) => !answerNumberSet.has(num.replace(/,/g, '')));
 
   const digitDrift = Boolean(extraAnswerNumber) || Boolean(missingSourceNumber);
@@ -129,7 +137,14 @@ export function detectNumberOrQuoteDrift(sourceText: string, answer: string): Dr
   } else if (extraAnswerNumber) {
     lock = { kind: 'number', said: extraAnswerNumber, text: sourceNumbers[0] ?? '' };
   } else if (missingSourceNumber && answerNumbers.length > 0) {
-    lock = { kind: 'number', said: answerNumbers[0], text: missingSourceNumber };
+    // Only report a lock when the reader gave a non-section number (avoid blaming line 2's number on line 1)
+    const foreignNum = answerNumbers.find((num) => {
+      const clean = num.replace(/,/g, '');
+      return !sourceNumberSet.has(clean) && !(otherSectionNumbers?.has(clean) ?? false);
+    });
+    if (foreignNum) {
+      lock = { kind: 'number', said: foreignNum, text: missingSourceNumber };
+    }
   }
 
   const sourceQuotes = extractQuotedPhrases(sourceText);
@@ -170,8 +185,9 @@ export function applyNumberQuoteLock(
   sourceText: string,
   answer: string,
   result: MarkResult,
+  otherSectionNumbers?: Set<string>,
 ): { result: MarkResult; drift: DriftCheckResult } {
-  const drift = detectNumberOrQuoteDrift(sourceText, answer);
+  const drift = detectNumberOrQuoteDrift(sourceText, answer, otherSectionNumbers);
   if (!drift.hasDrift || result.label !== 'ink') {
     return { result, drift };
   }

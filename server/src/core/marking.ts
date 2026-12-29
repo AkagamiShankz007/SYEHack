@@ -3,8 +3,31 @@ import type { BookLine, MarkRequest, MarkResult } from '../../../packages/contra
 import { scoreLinesWithPrism, type PrismMode } from '../sarvam/prism.ts';
 import { isExactQuoteInSource } from './evidence.ts';
 import { findMishearingCandidates, type MishearingCandidate } from './mishearing.ts';
-import { applyNumberQuoteLock } from './numberLock.ts';
+import { applyNumberQuoteLock, extractNumbers } from './numberLock.ts';
 import { classifyProbability, meetsFinishThreshold, PRISM_THRESHOLDS } from './thresholds.ts';
+
+function pickBestSpanForLine(lineText: string, answer: string): string {
+  const sentences = answer
+    .split(/(?<=[.!?।])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (sentences.length <= 1) return answer;
+
+  const lineTokens = new Set(
+    (lineText.toLowerCase().match(/[a-z0-9\u0900-\u0D7F]{3,}/g) ?? []),
+  );
+  let best = answer;
+  let bestScore = -1;
+  for (const sent of sentences) {
+    const tokens = sent.toLowerCase().match(/[a-z0-9\u0900-\u0D7F]{3,}/g) ?? [];
+    const hits = tokens.filter((t) => lineTokens.has(t)).length;
+    if (hits > bestScore) {
+      bestScore = hits;
+      best = sent;
+    }
+  }
+  return bestScore > 0 ? best : answer;
+}
 
 export const MAX_MARK_LINES_PER_CALL = 50;
 
@@ -133,6 +156,8 @@ export async function markLines(
   const scoreById = new Map(scores.map((s) => [s.lineId, s]));
   const mode: PrismMode = scores.some((s) => s.mode === 'prism') ? 'prism' : 'deterministic-fallback';
 
+  const allSectionNumbers = new Set(orderedLines.flatMap((l) => extractNumbers(l.text)));
+
   const results: MarkResult[] = orderedLines.map((line) => {
     const score = scoreById.get(line.id);
     const rawProb = score?.prob ?? 0;
@@ -154,8 +179,16 @@ export async function markLines(
       mode: score?.mode ?? 'deterministic-fallback',
     };
 
-    // Live path runs through number/quote-lock guard so drifted numbers never ink.
-    return applyNumberQuoteLock(line.text, request.answer, baseResult).result;
+    // Scope the number/quote-lock guard to the reader's best-matching sentence for this line,
+    // and ignore numbers that legitimately belong to other lines in the section.
+    const scopedSpan = pickBestSpanForLine(line.text, request.answer);
+    const suppressCrossLine = scopedSpan === request.answer && orderedLines.length > 1;
+    return applyNumberQuoteLock(
+      line.text,
+      scopedSpan,
+      baseResult,
+      suppressCrossLine ? allSectionNumbers : undefined,
+    ).result;
   });
 
   const nonInkIds = new Set(results.filter((r) => r.label !== 'ink').map((r) => r.lineId));
