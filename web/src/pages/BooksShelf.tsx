@@ -1,5 +1,5 @@
 import { Icon } from '../components/Icon.tsx';
-import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import type { BookLine } from '../../../packages/contracts/index.ts';
 import { SUPPORTED_UI_LANGS, VOICE_PROFILES, type UiLang } from '../i18n/catalogue.ts';
 import { getActiveBook, setActiveBook } from '../lib/activeBook.ts';
@@ -36,6 +36,74 @@ export function BooksShelf({ lang = 'en', onBookChosen }: BooksShelfProps) {
   const [editingBookId, setEditingBookId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
   const [, setTitleRevision] = useState(0);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const cameraFallbackInputRef = useRef<HTMLInputElement | null>(null);
+
+  function stopCamera() {
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) track.stop();
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        for (const track of streamRef.current.getTracks()) track.stop();
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (cameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      void videoRef.current.play().catch(() => {});
+    }
+  }, [cameraOpen]);
+
+  async function openCamera() {
+    setMessage(null);
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      cameraFallbackInputRef.current?.click();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch {
+      // Fallback to native file input if permission denied or no camera available
+      cameraFallbackInputRef.current?.click();
+    }
+  }
+
+  function captureFromCamera() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    stopCamera();
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        const file = new File([blob], `page-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        void handlePhotoFile(file);
+      },
+      'image/jpeg',
+      0.9,
+    );
+  }
 
   const sample = getSampleBook();
   const sampleDisplayTitle = getCustomBookTitle(sample.bookId) ?? sample.title;
@@ -141,9 +209,7 @@ export function BooksShelf({ lang = 'en', onBookChosen }: BooksShelfProps) {
     }
   }
 
-  async function handlePhoto(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function handlePhotoFile(file: File) {
     setBusy(true);
     setMessage('Reading photo…');
     try {
@@ -182,6 +248,12 @@ export function BooksShelf({ lang = 'en', onBookChosen }: BooksShelfProps) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handlePhoto(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await handlePhotoFile(file);
   }
 
   async function openServerBook(bookId: string) {
@@ -383,16 +455,23 @@ export function BooksShelf({ lang = 'en', onBookChosen }: BooksShelfProps) {
             </select>
           </label>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <label className="kbj-btn" style={{ cursor: 'pointer', minHeight: '48px', fontSize: '14px' }}>
+            <button
+              type="button"
+              className="kbj-btn"
+              style={{ minHeight: '48px', fontSize: '14px' }}
+              disabled={busy}
+              onClick={() => void openCamera()}
+            >
               <Icon name="camera" size={18} /> Camera
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={(e) => void handlePhoto(e)}
-                style={{ display: 'none' }}
-              />
-            </label>
+            </button>
+            <input
+              ref={cameraFallbackInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={(e) => void handlePhoto(e)}
+              style={{ display: 'none' }}
+            />
             <label className="kbj-btn kbj-btn--secondary" style={{ cursor: 'pointer', minHeight: '48px', fontSize: '14px' }}>
               <Icon name="upload" size={18} /> Gallery
               <input
@@ -403,6 +482,40 @@ export function BooksShelf({ lang = 'en', onBookChosen }: BooksShelfProps) {
               />
             </label>
           </div>
+          {cameraOpen ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                style={{
+                  width: '100%',
+                  borderRadius: '12px',
+                  background: '#000',
+                  maxHeight: '320px',
+                  objectFit: 'cover',
+                }}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="kbj-btn kbj-btn--secondary"
+                  style={{ minHeight: '44px', fontSize: '14px' }}
+                  onClick={stopCamera}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="kbj-btn"
+                  style={{ minHeight: '44px', fontSize: '14px' }}
+                  onClick={captureFromCamera}
+                >
+                  <Icon name="camera" size={16} /> Snap photo
+                </button>
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

@@ -11,7 +11,7 @@ const MIN_QUOTE_CHARS = 3;
 
 const STOP_WORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'has', 'he',
-  'in', 'is', 'it', 'its', 'of', 'on', 'or', 'she', 'that', 'the', 'their',
+  'in', 'into', 'is', 'it', 'its', 'of', 'on', 'or', 'she', 'that', 'the', 'their',
   'there', 'this', 'to', 'was', 'were', 'who', 'with',
 ]);
 

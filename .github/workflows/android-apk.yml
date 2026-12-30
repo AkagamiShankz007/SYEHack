@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       api_url:
-        description: "Backend HTTPS URL (e.g. https://syehack.onrender.com)"
+        description: "Backend HTTPS URL (e.g. https://kitaab-band.onrender.com)"
         required: false
-        default: "https://syehack.onrender.com"
+        default: "https://kitaab-band.onrender.com"
   push:
     branches: [main]
     paths:
@@ -36,7 +36,7 @@ jobs:
 
       - name: Build web bundle
         env:
-          VITE_API_URL: ${{ inputs.api_url || vars.VITE_API_URL || 'https://syehack.onrender.com' }}
+          VITE_API_URL: ${{ inputs.api_url || vars.VITE_API_URL || 'https://kitaab-band.onrender.com' }}
         run: npm --prefix web run build
 
       - name: Sync Capacitor Android project
@@ -64,6 +64,6 @@ jobs:
         with:
           tag_name: latest-apk
           name: Kitaab Band Android APK
-          body: Direct installable Android APK built automatically from main (connected to https://syehack.onrender.com).
+          body: Direct installable Android APK built automatically from main (connected to https://kitaab-band.onrender.com).
           prerelease: false
           files: kitaab-band.apk
