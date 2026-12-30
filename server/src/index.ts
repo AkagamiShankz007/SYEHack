@@ -131,6 +131,12 @@ export function createAppServer(): http.Server {
       return;
     }
 
+    if (urlPath.startsWith('/api/')) {
+      for (const [key, value] of Object.entries(getCorsHeaders())) {
+        res.setHeader(key, value);
+      }
+    }
+
     if (urlPath === '/api/health' && (method === 'GET' || method === 'HEAD')) {
       if (method === 'HEAD') {
         res.writeHead(200, {
