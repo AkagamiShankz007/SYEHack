@@ -33,7 +33,6 @@ export interface FsrsLineState {
   lastReviewedAt: string;
 }
 
-const FILLER_WORDS = new Set(['um', 'uh', 'er', 'ah', 'erm', 'hmm', 'like', 'basically', 'actually']);
 const PAUSE_THRESHOLD_MS = 350;
 const MIN_HESIT_FACTOR = 0.55;
 const MAX_PULL_MULTIPLIER = 1.5;
@@ -48,12 +47,12 @@ function round3(value: number): number {
 }
 
 /**
- * Derive normalized hesitation score [0..1] from Saaras word timings.
- * Pure, works identically with real or synthetic timing frames.
+ * Derive normalized hesitation score [0..1] from Saaras word timings (pauses only).
+ * Disfluency tagging and semantic dropRate live in core/hesitation.ts (105B + embeddings).
  */
 export function computeHesitation(
   timings: WordTimingSample[],
-  expectedWordCount?: number,
+  _expectedWordCount?: number,
 ): HesitationMetrics {
   if (timings.length === 0) {
     return { pauseRatio: 0, fillerRate: 0, dropRate: 0, hesit: 0 };
@@ -69,24 +68,11 @@ export function computeHesitation(
     }
   }
   const pauseRatio = gapCount === 0 ? 0 : longPauses / gapCount;
-
-  let fillers = 0;
-  for (const sample of timings) {
-    const clean = sample.word.toLowerCase().replace(/[^\p{L}]/gu, '');
-    if (FILLER_WORDS.has(clean)) fillers += 1;
-  }
-  const fillerRate = fillers / timings.length;
-
-  let dropRate = 0;
-  if (typeof expectedWordCount === 'number' && expectedWordCount > 0) {
-    dropRate = clamp((expectedWordCount - timings.length) / expectedWordCount, 0, 1);
-  }
-
-  const hesit = clamp(0.5 * pauseRatio + 0.25 * fillerRate + 0.25 * dropRate, 0, 1);
+  const hesit = clamp(pauseRatio, 0, 1);
   return {
     pauseRatio: round3(pauseRatio),
-    fillerRate: round3(fillerRate),
-    dropRate: round3(dropRate),
+    fillerRate: 0,
+    dropRate: 0,
     hesit: round3(hesit),
   };
 }

@@ -1,33 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import type { BookLine, MarkRequest, MarkResult } from '../../../packages/contracts/index.ts';
-import { scoreLinesWithPrism, type PrismMode } from '../sarvam/prism.ts';
-import { isExactQuoteInSource } from './evidence.ts';
+import { cosine } from '../sarvam/embeddings.ts';
+import type { UnavailableReason } from '../sarvam/judge.ts';
+import { scoreLinesWithPrism } from '../sarvam/prism.ts';
+import { arbitratePasses } from './arbitration.ts';
+import { selectEvidenceSentence, splitIntoSentences } from './evidence.ts';
 import { findMishearingCandidates, type MishearingCandidate } from './mishearing.ts';
-import { applyNumberQuoteLock, extractNumbers } from './numberLock.ts';
+import { applyNumberQuoteLock, normalizeQuantities } from './numberLock.ts';
+import { simToProbability } from './semanticConfig.ts';
+import { getSemanticProvider } from './semanticProvider.ts';
 import { classifyProbability, meetsFinishThreshold, PRISM_THRESHOLDS } from './thresholds.ts';
 
-function pickBestSpanForLine(lineText: string, answer: string): string {
-  const sentences = answer
-    .split(/(?<=[.!?।])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (sentences.length <= 1) return answer;
-
-  const lineTokens = new Set(
-    (lineText.toLowerCase().match(/[a-z0-9\u0900-\u0D7F]{3,}/g) ?? []),
-  );
-  let best = answer;
-  let bestScore = -1;
-  for (const sent of sentences) {
-    const tokens = sent.toLowerCase().match(/[a-z0-9\u0900-\u0D7F]{3,}/g) ?? [];
-    const hits = tokens.filter((t) => lineTokens.has(t)).length;
-    if (hits > bestScore) {
-      bestScore = hits;
-      best = sent;
-    }
-  }
-  return bestScore > 0 ? best : answer;
-}
+export type MarkingMode = 'prism+semantic' | 'semantic-only' | 'judge-unavailable';
 
 export const MAX_MARK_LINES_PER_CALL = 50;
 
@@ -45,7 +29,8 @@ export interface MarkBatchOutput {
   attemptId?: string;
   results: MarkResult[];
   summary: FinishSummary;
-  mode: PrismMode;
+  mode: MarkingMode;
+  reason?: UnavailableReason;
   mishearings?: MishearingCandidate[];
 }
 
@@ -137,14 +122,28 @@ export function finish(results: MarkResult[]): FinishSummary {
   };
 }
 
+function buildContextWindow(text: string, surface: string, radiusWords = 6): string {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lowerSurface = surface.toLowerCase();
+  const idx = words.findIndex((w) => w.toLowerCase().includes(lowerSurface) || lowerSurface.includes(w.toLowerCase()));
+  if (idx < 0) return text;
+  const start = Math.max(0, idx - radiusWords);
+  const end = Math.min(words.length, idx + radiusWords + 1);
+  return words.slice(start, end).join(' ');
+}
+
 /**
- * Score a batch of requested lines against the reader's spoken answer.
- * Enforces probabilities-only output + quoted-sentence evidence rule.
+ * Score a batch of requested lines against the reader's spoken answer using
+ * dual-pass semantic judging:
+ *   Pass A: Sarvam Prism (sarvam-prism)
+ *   Pass B: Sarvam Embeddings (embeddinggemma-2) cosine similarity
+ * Both passes must agree for 'ink'; verbatim evidence is selected by cosine similarity.
+ * Never falls back to a lexical scorer.
  */
 export async function markLines(
   request: MarkRequest,
   lines: BookLine[],
-  options: { timeoutMs?: number; fetchImpl?: typeof fetch } = {},
+  options: { timeoutMs?: number; fetchImpl?: typeof fetch; visitorId?: string } = {},
 ): Promise<MarkBatchOutput> {
   const startedAt = performance.now();
   const byId = new Map(lines.map((line) => [line.id, line]));
@@ -152,47 +151,146 @@ export async function markLines(
     .map((id) => byId.get(id))
     .filter((line): line is BookLine => Boolean(line));
 
-  const scores = await scoreLinesWithPrism(request.answer, orderedLines, options);
-  const scoreById = new Map(scores.map((s) => [s.lineId, s]));
-  const mode: PrismMode = scores.some((s) => s.mode === 'prism') ? 'prism' : 'deterministic-fallback';
-
-  const allSectionNumbers = new Set(orderedLines.flatMap((l) => extractNumbers(l.text)));
-
-  const results: MarkResult[] = orderedLines.map((line) => {
-    const score = scoreById.get(line.id);
-    const rawProb = score?.prob ?? 0;
-    const candidateEvidence = score?.evidence;
-    const groundedEvidence = isExactQuoteInSource(line.text, candidateEvidence)
-      ? candidateEvidence
-      : undefined;
-
-    const { prob, label, state } = classifyProbability(rawProb, Boolean(groundedEvidence));
-    const latencyMs = Math.max(0, Math.round(performance.now() - startedAt));
-
-    const baseResult: MarkResult = {
-      lineId: line.id,
-      prob,
-      label,
-      ...(groundedEvidence ? { evidence: groundedEvidence } : {}),
-      state,
-      latencyMs,
-      mode: score?.mode ?? 'deterministic-fallback',
+  if (orderedLines.length === 0) {
+    return {
+      attemptId: randomUUID(),
+      results: [],
+      summary: finish([]),
+      mode: 'prism+semantic',
     };
+  }
 
-    // Scope the number/quote-lock guard to the reader's best-matching sentence for this line,
-    // and ignore numbers that legitimately belong to other lines in the section.
-    const scopedSpan = pickBestSpanForLine(line.text, request.answer);
-    const suppressCrossLine = scopedSpan === request.answer && orderedLines.length > 1;
-    return applyNumberQuoteLock(
-      line.text,
-      scopedSpan,
-      baseResult,
-      suppressCrossLine ? allSectionNumbers : undefined,
-    ).result;
+  const provider = getSemanticProvider();
+  const lineSentences = orderedLines.map((l) => splitIntoSentences(l.text));
+  const flatSentences = lineSentences.flat();
+
+  // Run Prism, embeddings, and quantity normalization concurrently.
+  const [prismRes, answerEmbedRes, sentenceEmbedRes, lineEmbedRes, answerQuant] = await Promise.all([
+    scoreLinesWithPrism(request.answer, orderedLines, options),
+    provider.embed([request.answer], 'query', options),
+    provider.embed(flatSentences, 'document', options),
+    provider.embed(orderedLines.map((l) => l.text), 'document', options),
+    normalizeQuantities(request.answer, { visitorId: options.visitorId }),
+  ]);
+
+  const hasEmbeddings =
+    answerEmbedRes.ok &&
+    sentenceEmbedRes.ok &&
+    lineEmbedRes.ok &&
+    answerEmbedRes.vectors.length > 0;
+
+  if (!prismRes.available && !hasEmbeddings) {
+    return {
+      attemptId: randomUUID(),
+      results: [],
+      summary: finish([]),
+      mode: 'judge-unavailable',
+      reason: prismRes.reason ?? (!answerEmbedRes.ok ? answerEmbedRes.reason : 'no_key'),
+    };
+  }
+
+  const mode: MarkingMode = prismRes.available && hasEmbeddings ? 'prism+semantic' : 'semantic-only';
+
+  // Slice sentence vectors back per line.
+  const answerVec = answerEmbedRes.ok ? answerEmbedRes.vectors[0] : [];
+  const lineVecs = lineEmbedRes.ok ? lineEmbedRes.vectors : [];
+  const sentenceVecsByLine: number[][][] = [];
+  if (sentenceEmbedRes.ok) {
+    let cursor = 0;
+    for (const sents of lineSentences) {
+      sentenceVecsByLine.push(sentenceEmbedRes.vectors.slice(cursor, cursor + sents.length));
+      cursor += sents.length;
+    }
+  }
+
+  // Semantic number ownership: attribute each answer number mention to its closest line.
+  const attributedNumbersByLine = new Map<string, string[]>();
+  for (const line of orderedLines) attributedNumbersByLine.set(line.id, []);
+  if (hasEmbeddings && answerQuant.mentions.length > 0) {
+    const windows = answerQuant.mentions.map((m) => buildContextWindow(request.answer, m.surface, 6));
+    const windowEmbeds = await provider.embed(windows, 'query', options);
+    if (windowEmbeds.ok) {
+      answerQuant.mentions.forEach((m, mIdx) => {
+        const wVec = windowEmbeds.vectors[mIdx];
+        if (!wVec || wVec.length === 0) return;
+        let bestLineId = orderedLines[0].id;
+        let bestSim = -1;
+        orderedLines.forEach((line, lIdx) => {
+          const sim = cosine(wVec, lineVecs[lIdx] ?? []);
+          if (sim > bestSim) {
+            bestSim = sim;
+            bestLineId = line.id;
+          }
+        });
+        attributedNumbersByLine.get(bestLineId)?.push(m.value);
+      });
+    }
+  }
+
+  const sourceQuants = await Promise.all(
+    orderedLines.map((line) => normalizeQuantities(line.text, { visitorId: options.visitorId })),
+  );
+
+  const results: MarkResult[] = orderedLines.map((line, idx) => {
+    const latencyMs = Math.max(0, Math.round(performance.now() - startedAt));
+    const evResult = hasEmbeddings
+      ? selectEvidenceSentence(line.text, answerVec, sentenceVecsByLine[idx] ?? [])
+      : { evidence: undefined, sim: 0 };
+    const passBProb = hasEmbeddings ? simToProbability(evResult.sim) : 0;
+    const prismScore = prismRes.scores.get(line.id);
+
+    let result: MarkResult;
+    if (prismRes.available && prismScore && hasEmbeddings) {
+      const arb = arbitratePasses(
+        { prob: prismScore.prob, evidence: evResult.evidence },
+        { prob: passBProb, evidence: evResult.evidence },
+        line.text,
+      );
+      result = {
+        lineId: line.id,
+        prob: arb.prob,
+        label: arb.label,
+        ...(arb.evidence ? { evidence: arb.evidence } : {}),
+        state: arb.state,
+        latencyMs,
+        mode,
+        ...({ semantic: { sim: Math.round(evResult.sim * 1000) / 1000, passBProb } } as Record<string, unknown>),
+      } as MarkResult;
+    } else if (hasEmbeddings) {
+      // Semantic-only degraded mode: cap at 'amber', NEVER emit 'ink'.
+      const classified = classifyProbability(Math.min(passBProb, PRISM_THRESHOLDS.ink - 0.01), Boolean(evResult.evidence));
+      result = {
+        lineId: line.id,
+        prob: classified.prob,
+        label: classified.label,
+        ...(evResult.evidence ? { evidence: evResult.evidence } : {}),
+        state: classified.state,
+        latencyMs,
+        mode: 'semantic-only',
+        ...({ semantic: { sim: Math.round(evResult.sim * 1000) / 1000, passBProb } } as Record<string, unknown>),
+      } as MarkResult;
+    } else {
+      // Prism-only without embeddings: cap at 'amber' because semantic evidence selection unavailable.
+      const classified = classifyProbability(Math.min(prismScore?.prob ?? 0, PRISM_THRESHOLDS.ink - 0.01), false);
+      result = {
+        lineId: line.id,
+        prob: classified.prob,
+        label: classified.label,
+        state: classified.state,
+        latencyMs,
+        mode: 'semantic-only',
+      } as MarkResult;
+    }
+
+    const ownedAnswerNums = attributedNumbersByLine.get(line.id) ?? answerQuant.numbers;
+    return applyNumberQuoteLock(line.text, request.answer, result, {
+      sourceNumbersOverride: sourceQuants[idx].numbers,
+      answerNumbersOverride: ownedAnswerNums,
+    }).result;
   });
 
   const nonInkIds = new Set(results.filter((r) => r.label !== 'ink').map((r) => r.lineId));
-  const mishearings = findMishearingCandidates(orderedLines, request.answer, nonInkIds);
+  const mishearings = await findMishearingCandidates(orderedLines, request.answer, nonInkIds);
 
   return {
     attemptId: randomUUID(),

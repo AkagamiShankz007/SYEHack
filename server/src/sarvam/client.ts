@@ -33,7 +33,7 @@ export class SarvamApiError extends Error {
 }
 
 export interface UsageLedgerEntry {
-  product: 'prism' | 'bulbul' | 'saaras' | 'docai' | 'mayura' | 'sarvam-105b';
+  product: 'prism' | 'embeddings' | 'bulbul' | 'saaras' | 'docai' | 'mayura' | 'sarvam-105b';
   model: string;
   requestId?: string;
   inputTokens?: number;
@@ -76,6 +76,54 @@ export function getEstimatedInrToday(): number {
     .filter((e) => new Date(e.ts).getTime() >= dayAgo)
     .reduce((sum, e) => sum + e.estimatedInr, 0);
   return Math.round(total * 10000) / 10000;
+}
+
+const visitorSpendLedger = new Map<string, Array<{ ts: number; inr: number }>>();
+
+export function getDailyCapInr(): number {
+  const raw = Number(process.env.DAILY_CAP_INR ?? 600);
+  return Number.isFinite(raw) && raw > 0 ? raw : 600;
+}
+
+export function getVisitorCapInr(): number {
+  const raw = Number(process.env.VISITOR_CAP_INR ?? 40);
+  return Number.isFinite(raw) && raw > 0 ? raw : 40;
+}
+
+export function recordVisitorSpend(visitorId: string | undefined, inr: number): void {
+  if (!visitorId || inr <= 0) return;
+  const now = Date.now();
+  const list = visitorSpendLedger.get(visitorId) ?? [];
+  list.push({ ts: now, inr });
+  const dayAgo = now - 24 * 60 * 60 * 1000;
+  visitorSpendLedger.set(
+    visitorId,
+    list.filter((e) => e.ts >= dayAgo),
+  );
+}
+
+export function getVisitorInrToday(visitorId: string | undefined): number {
+  if (!visitorId) return 0;
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+  const list = visitorSpendLedger.get(visitorId) ?? [];
+  const total = list.filter((e) => e.ts >= dayAgo).reduce((sum, e) => sum + e.inr, 0);
+  return Math.round(total * 10000) / 10000;
+}
+
+export function isBudgetExceeded(visitorId?: string): boolean {
+  if (getEstimatedInrToday() >= getDailyCapInr()) return true;
+  if (visitorId && getVisitorInrToday(visitorId) >= getVisitorCapInr()) return true;
+  return false;
+}
+
+export function getSpendByProductToday(): Record<string, number> {
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+  const totals: Record<string, number> = {};
+  for (const e of usageLedger) {
+    if (new Date(e.ts).getTime() < dayAgo) continue;
+    totals[e.product] = Math.round(((totals[e.product] ?? 0) + e.estimatedInr) * 10000) / 10000;
+  }
+  return totals;
 }
 
 export function isCreditsBreakerOpen(): boolean {

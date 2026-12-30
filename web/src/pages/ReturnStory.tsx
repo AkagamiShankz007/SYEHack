@@ -71,84 +71,8 @@ function getWsBase(): string {
   return `${proto}//${window.location.host}`;
 }
 
-function cleanBlurToken(raw: string): string {
-  return raw.toLowerCase().replace(/[^a-z0-9\u0900-\u0D7F]/gi, '');
-}
-
-function stemBlurWord(w: string): string {
-  if (w.length <= 3) return w;
-  return w
-    .replace(/(ing|edly|ingly|ment|ness|tion|sion)$/, '')
-    .replace(/(ies)$/, 'y')
-    .replace(/(ed|es|er|ly|s)$/, '');
-}
-
-function buildSpokenTokenSet(text: string): { tokens: Set<string>; stems: Set<string> } {
-  const tokens = new Set<string>();
-  const stems = new Set<string>();
-  for (const raw of text.split(/\s+/)) {
-    const clean = cleanBlurToken(raw);
-    if (!clean) continue;
-    tokens.add(clean);
-    const stem = stemBlurWord(clean);
-    if (stem) stems.add(stem);
-  }
-  return { tokens, stems };
-}
-
-function isWordRevealedByTranscript(word: string, spoken: { tokens: Set<string>; stems: Set<string> }): boolean {
-  const clean = cleanBlurToken(word);
-  if (!clean) return false;
-  if (spoken.tokens.has(clean)) return true;
-  const stem = stemBlurWord(clean);
-  if (stem.length >= 3 && spoken.stems.has(stem)) return true;
-  if (clean.length >= 5) {
-    const prefix = clean.slice(0, 4);
-    for (const tok of spoken.tokens) {
-      if (tok.length >= 4 && tok.startsWith(prefix)) return true;
-    }
-  }
-  return false;
-}
-
-const HINT_STOP_WORDS = new Set([
-  'the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'had', 'her', 'was',
-  'one', 'our', 'out', 'day', 'get', 'has', 'him', 'his', 'how', 'man', 'new', 'now',
-  'old', 'see', 'two', 'way', 'who', 'did', 'its', 'let', 'put', 'say', 'she', 'too',
-  'that', 'with', 'have', 'this', 'will', 'your', 'from', 'they', 'been', 'good', 'some',
-  'time', 'very', 'when', 'come', 'here', 'just', 'like', 'long', 'make', 'many', 'more',
-  'only', 'over', 'such', 'take', 'than', 'them', 'well', 'were', 'what', 'into', 'then',
-  'about', 'after', 'could', 'other', 'their', 'there', 'these', 'would', 'which', 'while',
-]);
-
 function stripMarkdown(raw: string): string {
   return raw.replace(/^#+\s*/g, '').replace(/[*_`~]+/g, '').replace(/\s+/g, ' ').trim();
-}
-
-function buildSmartHint(lineText: string, idx: number): string {
-  const cleaned = stripMarkdown(lineText);
-  const scored = new Map<string, { display: string; score: number }>();
-  cleaned.split(/\s+/).forEach((rw, pos) => {
-    const plain = rw.replace(/^[^a-zA-Z0-9\u0900-\u0D7F]+|[^a-zA-Z0-9\u0900-\u0D7F]+$/g, '');
-    const lower = plain.toLowerCase();
-    if (!lower || lower.length < 4 || HINT_STOP_WORDS.has(lower)) return;
-    const isNum = /\d/.test(plain);
-    const isProper = pos > 0 && plain[0] === plain[0].toUpperCase() && plain[0] !== plain[0].toLowerCase();
-    const score = (isNum ? 4 : 0) + (isProper ? 2.5 : 0) + Math.min(2, plain.length / 5);
-    const prev = scored.get(lower);
-    if (!prev || score > prev.score) scored.set(lower, { display: isNum || isProper ? plain : lower, score });
-  });
-  const keys = [...scored.values()].sort((a, b) => b.score - a.score).slice(0, 2).map((k) => k.display);
-  if (keys.length >= 2) {
-    const templates = [
-      `Think about the part with ${keys[0]} and ${keys[1]}.`,
-      `What happened involving ${keys[0]} and ${keys[1]}?`,
-      `Recall the detail about ${keys[0]} and ${keys[1]}.`,
-    ];
-    return templates[idx % templates.length];
-  }
-  if (keys.length === 1) return `Think about what happened with ${keys[0]}.`;
-  return 'Recall the very next thing that happened in this part.';
 }
 
 export function ReturnStory() {
@@ -486,7 +410,6 @@ export function ReturnStory() {
 
     if (!nextHidden) return;
     const cleanText = stripMarkdown(nextHidden.text);
-    const localHint = buildSmartHint(cleanText, hintCountRef.current);
     hintCountRef.current += 1;
 
     setHintLoading(true);
@@ -505,22 +428,21 @@ export function ReturnStory() {
       if (res.ok) {
         const data = (await res.json()) as { payload?: { text?: string; caption?: string } };
         const serverHint = stripMarkdown(data.payload?.text ?? data.payload?.caption ?? '');
-        if (serverHint && serverHint.length >= 6 && !serverHint.toLowerCase().startsWith(cleanText.toLowerCase().slice(0, 18))) {
+        if (serverHint) {
           setHintText(serverHint);
           setHintLoading(false);
           return;
         }
       }
     } catch {
-      // Fall back to clean local concept hint.
+      // Handled below with honest unavailable message.
     }
-    setHintText(localHint);
+    setHintText('Hints are unavailable right now.');
     setHintLoading(false);
   }
 
   const keptNow = results ? results.filter((r) => r.label === 'ink' && !r.lock).length : 0;
   const liveResolvedCount = Object.values(liveStates).filter((s) => s.label === 'ink' && !s.lock).length;
-  const spokenIndex = buildSpokenTokenSet(transcript);
 
   return (
     <section className="kbj-screen" style={{ paddingBottom: '96px', gap: '14px' }}>
@@ -577,13 +499,11 @@ export function ReturnStory() {
             return (
               <p key={line.id} className="kbj-story-sentence">
                 {words.map((word, wIdx) => {
-                  const matched = isWordRevealedByTranscript(word, spokenIndex);
-                  const isClear = fullReveal || matched;
-                  const isFresh = !fullReveal && matched;
+                  const isClear = fullReveal;
                   return (
                     <span key={wIdx}>
                       <span
-                        className={`kbj-blur-word ${isClear ? 'kbj-blur-word--clear' : ''} ${isFresh ? 'kbj-blur-word--fresh' : ''}`}
+                        className={`kbj-blur-word ${isClear ? 'kbj-blur-word--clear' : ''}`}
                       >
                         {word}
                       </span>{' '}

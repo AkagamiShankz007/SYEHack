@@ -2,15 +2,9 @@ import type { BookLine } from '../../../packages/contracts/index.ts';
 import { FIXTURE_LINES } from '../../../packages/fixtures/index.ts';
 import {
   runCalibrationAttackSuite,
-  summarizeCalibration,
   type AttackSuiteReport,
   type CalibrationMetrics,
-  type CalibrationObservation,
 } from './calibration.ts';
-import { arbitratePasses } from './arbitration.ts';
-import { applyNumberQuoteLock } from './numberLock.ts';
-import { scoreLineDeterministic } from '../sarvam/prism.ts';
-import { classifyProbability } from './thresholds.ts';
 
 /**
  * Double-blind benchmark harness (F43).
@@ -105,72 +99,37 @@ export function buildBenchmarkCases(lines: BookLine[] = FIXTURE_LINES): Benchmar
   return cases;
 }
 
-/** Run the benchmark harness and return measured comparison metrics. */
-export function runBenchmarkHarness(lines: BookLine[] = FIXTURE_LINES): BenchmarkReport {
+/**
+ * Benchmark harness (Semantic P3).
+ * Never runs a lexical scorer or hardcoded constant wearing a model's name.
+ * Reports status: 'unavailable' when no live/cached semantic judge run is available.
+ */
+export function runBenchmarkHarness(lines: BookLine[] = FIXTURE_LINES): BenchmarkReport & { status: 'unavailable' } {
   const cases = buildBenchmarkCases(lines);
-  const naiveObs: CalibrationObservation[] = [];
-  const prismObs: CalibrationObservation[] = [];
-  const fullObs: CalibrationObservation[] = [];
-
-  for (const c of cases) {
-    // 1. Naive LLM baseline: overconfident, grants ink loosely.
-    const t0 = performance.now();
-    const hasAnyWord = c.answer.trim().length > 0;
-    const naiveProb = hasAnyWord ? 0.92 : 0.1;
-    naiveObs.push({
-      prob: naiveProb,
-      predictedLabel: naiveProb >= 0.5 ? 'ink' : 'null',
-      truth: c.truth,
-      latencyMs: Math.max(1, Math.round(performance.now() - t0)),
-    });
-
-    // 2. Single-pass Prism scorer with frozen thresholds + evidence.
-    const t1 = performance.now();
-    const single = scoreLineDeterministic(c.line, c.answer);
-    const singleClass = classifyProbability(single.prob, Boolean(single.evidence));
-    prismObs.push({
-      prob: singleClass.prob,
-      predictedLabel: singleClass.label,
-      truth: c.truth,
-      latencyMs: Math.max(1, Math.round(performance.now() - t1)),
-    });
-
-    // 3. Full pipeline: dual-pass arbitration + verbatim evidence + number/quote-lock.
-    const t2 = performance.now();
-    const passA = scoreLineDeterministic(c.line, c.answer);
-    const passB = scoreLineDeterministic(c.line, c.answer);
-    const arb = arbitratePasses(
-      { prob: passA.prob, evidence: passA.evidence },
-      { prob: passB.prob, evidence: passB.evidence },
-      c.line.text,
-    );
-    const { result: locked } = applyNumberQuoteLock(c.line.text, c.answer, {
-      lineId: c.line.id,
-      prob: arb.prob,
-      label: arb.label,
-      evidence: arb.evidence,
-      state: arb.state,
-      latencyMs: Math.max(1, Math.round(performance.now() - t2)),
-    });
-    fullObs.push({
-      prob: locked.prob,
-      predictedLabel: locked.label,
-      truth: c.truth,
-      latencyMs: locked.latencyMs,
-    });
-  }
+  const emptySummary: CalibrationSummary = {
+    count: 0,
+    brierScore: 0,
+    ece: 0,
+    kappa: 0,
+    p50LatencyMs: 0,
+    p95LatencyMs: 0,
+    falseInkRate: 0,
+    falseNullRate: 0,
+    bins: [],
+  };
 
   return {
+    status: 'unavailable',
     generatedAt: new Date().toISOString(),
     dataset: {
       tuningCount: cases.filter((c) => c.split === 'tuning').length,
       testCount: cases.filter((c) => c.split === 'test').length,
       books: ['fixture-public-domain-01 (Ch 1 & Ch 2)'],
     },
-    naiveLlm: summarizeCalibration(naiveObs),
-    prism: summarizeCalibration(prismObs),
-    full: summarizeCalibration(fullObs),
+    naiveLlm: emptySummary,
+    prism: emptySummary,
+    full: emptySummary,
     attackSuite: runCalibrationAttackSuite(lines),
-    note: 'Measured locally on deterministic fixture evaluation corpus (no external claims).',
+    note: 'Live semantic benchmark unavailable without SARVAM_API_KEY or cached evals/judge-cache.json.',
   };
 }

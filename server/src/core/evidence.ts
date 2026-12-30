@@ -1,42 +1,30 @@
 /**
- * Quoted-sentence evidence rule (F3 / F13).
+ * Quoted-sentence evidence rule (F3 / F13 / Semantic P1).
  * Every 'ink' mark must carry an exact verbatim sentence from the source book text.
- * Never paraphrase, invent, or return a substring that is not present in the source.
+ * Evidence selection uses embedding cosine similarity (never lexical overlap).
  */
 
 import type { MarkResult } from '../../../packages/contracts/index.ts';
+import { cosine } from '../sarvam/embeddings.ts';
+import { SEMANTIC_CONFIG } from './semanticConfig.ts';
 import { classifyProbability } from './thresholds.ts';
 
 const MIN_QUOTE_CHARS = 3;
-
-const STOP_WORDS = new Set([
-  'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'has', 'he',
-  'in', 'into', 'is', 'it', 'its', 'of', 'on', 'or', 'she', 'that', 'the', 'their',
-  'there', 'this', 'to', 'was', 'were', 'who', 'with',
-]);
 
 function normalizeWhitespace(input: string): string {
   return input.replace(/\s+/g, ' ').trim();
 }
 
-export function tokenizeContentWords(text: string): string[] {
-  return text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
-    .split(/\s+/)
-    .filter((token) => token.length > 1 && !STOP_WORDS.has(token));
-}
-
-/** Split source text into trimmed sentences while keeping verbatim punctuation. */
+/** Split source text into trimmed sentences while keeping verbatim punctuation (supports Hindi danda । / ॥). */
 export function splitIntoSentences(sourceText: string): string[] {
   const cleaned = sourceText.trim();
   if (!cleaned) return [];
-  const matches = cleaned.match(/[^.!?\n]+(?:[.!?]+|$)/g);
+  const matches = cleaned.match(/[^.!?\n।॥]+(?:[.!?।॥]+|$)/g);
   if (!matches) return [cleaned];
   return matches.map((s) => s.trim()).filter((s) => s.length > 0);
 }
 
-/** Verify that a quote is non-trivial, contains alphanumeric content, and appears verbatim in sourceText. */
+/** Verify that a quote is non-trivial, contains alphanumeric/Indic content, and appears verbatim in sourceText. */
 export function isExactQuoteInSource(sourceText: string, quote: string | undefined): boolean {
   if (!quote) return false;
   const trimmedQuote = normalizeWhitespace(quote);
@@ -65,42 +53,40 @@ export function assertMarkEvidenceDiscipline(sourceText: string, result: MarkRes
 }
 
 /**
- * Extract the single best-matching verbatim sentence from sourceText for a reader's answer.
- * Returns undefined if there is no meaningful content-word overlap.
+ * Select the single best-matching verbatim sentence from sourceText using embedding cosine similarity.
+ * Returns undefined if no sentence clears minSim or fails the exact-quote check.
  */
-export function extractEvidenceSentence(
+export function selectEvidenceSentence(
   sourceText: string,
-  answer: string,
-  minOverlapRatio = 0.25,
-): string | undefined {
+  answerVector: ArrayLike<number>,
+  sentenceVectors: Array<ArrayLike<number>>,
+  minSim = SEMANTIC_CONFIG.evidenceMinSim,
+): { evidence: string | undefined; sim: number } {
   const sentences = splitIntoSentences(sourceText);
-  if (sentences.length === 0) return undefined;
-
-  const answerTokens = new Set(tokenizeContentWords(answer));
-  if (answerTokens.size === 0) return undefined;
+  if (sentences.length === 0 || sentenceVectors.length === 0 || answerVector.length === 0) {
+    return { evidence: undefined, sim: 0 };
+  }
 
   let bestSentence: string | undefined;
-  let bestScore = 0;
-
-  for (const sentence of sentences) {
-    const sentenceTokens = tokenizeContentWords(sentence);
-    if (sentenceTokens.length === 0) continue;
-
-    let hits = 0;
-    for (const token of sentenceTokens) {
-      if (answerTokens.has(token)) hits += 1;
-    }
-
-    const overlap = hits / sentenceTokens.length;
-    if (hits > 0 && overlap > bestScore) {
-      bestScore = overlap;
-      bestSentence = sentence;
+  let bestSim = -1;
+  const count = Math.min(sentences.length, sentenceVectors.length);
+  for (let i = 0; i < count; i += 1) {
+    const vec = sentenceVectors[i];
+    if (!vec || vec.length === 0) continue;
+    const sim = cosine(answerVector, vec);
+    if (sim > bestSim) {
+      bestSim = sim;
+      bestSentence = sentences[i];
     }
   }
 
-  if (!bestSentence || bestScore < minOverlapRatio) {
-    return undefined;
+  if (!bestSentence || bestSim < minSim) {
+    return { evidence: undefined, sim: Math.max(0, bestSim) };
   }
 
-  return isExactQuoteInSource(sourceText, bestSentence) ? bestSentence : undefined;
+  const grounded = isExactQuoteInSource(sourceText, bestSentence);
+  return {
+    evidence: grounded ? bestSentence : undefined,
+    sim: bestSim,
+  };
 }

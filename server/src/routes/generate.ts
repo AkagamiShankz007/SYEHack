@@ -1,18 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { generateModuleArtifacts } from '../sarvam/llm.ts';
 
-interface GeneratedCard {
-  front: string;
-  back: string;
-}
-
-interface GeneratedModuleNotes {
-  mode: 'sarvam-105b' | 'extractive-fallback';
-  ideas: string[];
-  summary: string;
-  flashcards: GeneratedCard[];
-}
-
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {
     'Content-Type': 'application/json',
@@ -31,28 +19,7 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
-function buildExtractiveNotes(text: string): GeneratedModuleNotes {
-  const sentences = text
-    .split(/(?<=[.!?])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 12);
-
-  const ideas = sentences.slice(0, Math.min(12, Math.max(1, sentences.length)));
-  const summary = ideas.slice(0, 3).join(' ');
-  const flashcards: GeneratedCard[] = ideas.slice(0, 3).map((sentence, idx) => ({
-    front: `Recall key idea ${idx + 1} from this passage.`,
-    back: sentence,
-  }));
-
-  return {
-    mode: 'extractive-fallback',
-    ideas,
-    summary,
-    flashcards,
-  };
-}
-
-/** POST /api/generate, generate ideas, summary, and 3-card quiz via Sarvam 105B with honest fallback. */
+/** POST /api/generate, generate ideas, summary, and 3-card quiz via Sarvam 105B. Returns unavailable when offline. */
 export async function handleGenerate(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if ((req.method ?? 'GET') !== 'POST') {
     sendJson(res, 405, { error: 'Use POST /api/generate' });
@@ -75,29 +42,41 @@ export async function handleGenerate(req: IncomingMessage, res: ServerResponse):
   }
 
   if (!process.env.SARVAM_API_KEY) {
-    sendJson(res, 200, buildExtractiveNotes(text));
+    sendJson(res, 503, {
+      status: 'unavailable',
+      reason: 'no_key',
+      mode: 'unavailable',
+      ideas: [],
+      summary: '',
+      flashcards: [],
+      quiz: [],
+    });
     return;
   }
 
   try {
     const artifacts = await generateModuleArtifacts(text, lineIds);
-    const fallback = buildExtractiveNotes(text);
-    const flashcards =
-      artifacts.quiz.length > 0
-        ? artifacts.quiz.slice(0, 3).map((card) => ({
-            front: card.q,
-            back: card.options[card.answerIndex] ?? card.options[0] ?? '',
-          }))
-        : fallback.flashcards;
+    const flashcards = artifacts.quiz.slice(0, 3).map((card) => ({
+      front: card.q,
+      back: card.options[card.answerIndex] ?? card.options[0] ?? '',
+    }));
 
     sendJson(res, 200, {
       mode: 'sarvam-105b',
-      ideas: artifacts.ideas.length > 0 ? artifacts.ideas : fallback.ideas,
-      summary: artifacts.summary.trim() ? artifacts.summary.trim() : fallback.summary,
+      ideas: artifacts.ideas,
+      summary: artifacts.summary.trim(),
       flashcards,
       quiz: artifacts.quiz,
     });
   } catch {
-    sendJson(res, 200, buildExtractiveNotes(text));
+    sendJson(res, 503, {
+      status: 'unavailable',
+      reason: 'upstream',
+      mode: 'unavailable',
+      ideas: [],
+      summary: '',
+      flashcards: [],
+      quiz: [],
+    });
   }
 }

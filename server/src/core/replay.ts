@@ -1,12 +1,16 @@
 import { createHash } from 'node:crypto';
 import type { BookLine } from '../../../packages/contracts/index.ts';
-import { scoreLineDeterministic } from '../sarvam/prism.ts';
-import { classifyProbability } from './thresholds.ts';
 import { isExactQuoteInSource } from './evidence.ts';
+import { applyNumberQuoteLock } from './numberLock.ts';
+import { classifyProbability } from './thresholds.ts';
 
 export interface ReplayTurn {
   line: BookLine;
   answer: string;
+  /** Recorded judge probability (from Prism / semantic pass). */
+  recordedProb: number;
+  /** Recorded verbatim evidence candidate. */
+  recordedEvidence?: string;
 }
 
 export interface ReplayEntry {
@@ -27,24 +31,31 @@ function hashEntries(entries: ReplayEntry[]): string {
   return createHash('sha256').update(JSON.stringify(entries), 'utf8').digest('hex');
 }
 
-function runSinglePass(turns: ReplayTurn[]): ReplayEntry[] {
-  return turns.map(({ line, answer }) => {
-    const score = scoreLineDeterministic(line, answer);
-    const hasEvidence = score.evidence ? isExactQuoteInSource(line.text, score.evidence) : false;
-    const { label } = classifyProbability(score.prob, hasEvidence);
-    return {
+function runGuardrailPass(turns: ReplayTurn[]): ReplayEntry[] {
+  return turns.map(({ line, answer, recordedProb, recordedEvidence }) => {
+    const grounded = isExactQuoteInSource(line.text, recordedEvidence);
+    const { prob, label, state } = classifyProbability(recordedProb, grounded);
+    const locked = applyNumberQuoteLock(line.text, answer, {
       lineId: line.id,
-      prob: score.prob,
+      prob,
       label,
-      ...(score.evidence ? { evidence: score.evidence } : {}),
+      ...(grounded && recordedEvidence ? { evidence: recordedEvidence } : {}),
+      state,
+      latencyMs: 0,
+    }).result;
+    return {
+      lineId: locked.lineId,
+      prob: locked.prob,
+      label: locked.label,
+      ...(locked.evidence ? { evidence: locked.evidence } : {}),
     };
   });
 }
 
 /**
- * F29, Deterministic replay harness:
- * Replays recorded turns `runs` times and verifies byte-identical SHA-256 hashes,
- * proving zero hidden randomness in the local marking pipeline.
+ * F29 / Semantic P3: Deterministic guardrail replay harness.
+ * Replays recorded judge outputs through evidence verification, thresholds, and number lock,
+ * verifying byte-identical SHA-256 hashes across runs.
  */
 export function runDeterministicReplay(turns: ReplayTurn[], runs = 3): ReplayReport {
   const safeRuns = Math.max(2, Math.min(10, Math.floor(runs)));
@@ -52,14 +63,13 @@ export function runDeterministicReplay(turns: ReplayTurn[], runs = 3): ReplayRep
   let baseline: ReplayEntry[] = [];
 
   for (let i = 0; i < safeRuns; i += 1) {
-    const entries = runSinglePass(turns);
+    const entries = runGuardrailPass(turns);
     hashes.push(hashEntries(entries));
     if (i === 0) baseline = entries;
   }
 
-  const deterministic = hashes.every((h) => h === hashes[0]);
   return {
-    deterministic,
+    deterministic: hashes.every((h) => h === hashes[0]),
     runs: safeRuns,
     hashes,
     entries: baseline,

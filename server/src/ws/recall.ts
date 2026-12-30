@@ -168,6 +168,10 @@ export function attachRecallWebSocket(wss: WebSocketServer): void {
           lines,
         );
 
+        if (output.mode === 'judge-unavailable') {
+          return;
+        }
+
         for (const r of output.results) {
           const hasLock = Boolean((r as { lock?: unknown }).lock);
           const prev = bestState.get(r.lineId);
@@ -233,6 +237,17 @@ export function attachRecallWebSocket(wss: WebSocketServer): void {
           lines,
         );
 
+        if (output.mode === 'judge-unavailable') {
+          ws.send(
+            JSON.stringify({
+              event: 'error',
+              code: 'JUDGE_OFFLINE',
+              message: 'The judge is offline. Your words are saved.',
+            }),
+          );
+          return;
+        }
+
         for (const r of output.results) {
           ws.send(
             JSON.stringify({
@@ -249,7 +264,7 @@ export function attachRecallWebSocket(wss: WebSocketServer): void {
           );
         }
 
-        const forecast = computeForecast(
+        const forecast = await computeForecast(
           output.results.map((r) => {
             const line = lines.find((l) => l.id === r.lineId);
             const hasLock = Boolean((r as { lock?: unknown }).lock);

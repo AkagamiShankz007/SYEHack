@@ -178,28 +178,19 @@ export interface LiveFrameResult {
   framesDeduped: number;
 }
 
-const NEAR_DUPLICATE_THRESHOLD = 0.85;
+import { cosine } from '../sarvam/embeddings.ts';
+import { SEMANTIC_CONFIG } from './semanticConfig.ts';
+import { getSemanticProvider } from './semanticProvider.ts';
+
+function normalizeLineForDedupe(line: string): string {
+  return line
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 const liveSessions = new Map<string, LiveCaptureRecord>();
-
-function tokenize(text: string): Set<string> {
-  return new Set(
-    text
-      .toLowerCase()
-      .replace(/[^a-z0-9\u0600-\u06ff\u0900-\u0dff\s]/gi, ' ')
-      .split(/\s+/)
-      .filter((t) => t.length > 1),
-  );
-}
-
-function jaccardSimilarity(a: Set<string>, b: Set<string>): number {
-  if (a.size === 0 && b.size === 0) return 1;
-  let intersection = 0;
-  for (const token of a) {
-    if (b.has(token)) intersection += 1;
-  }
-  const union = a.size + b.size - intersection;
-  return union === 0 ? 0 : intersection / union;
-}
 
 export function startLiveCaptureSession(input: {
   title?: string;
@@ -238,14 +229,15 @@ export function stopLiveCaptureSession(liveId: string): LiveCaptureRecord | unde
 }
 
 /**
- * Process a frame non-blockingly for live capture (F8):
- * - Deduplicates exact hash matches and near-identical frames (Jaccard >= 0.85)
- * - Appends only unique lines and notifies sessionManager if linked
+ * Process a frame non-blockingly for live capture (F8 / Semantic P7):
+ * - Deduplicates exact hash matches
+ * - Deduplicates PER LINE via normalized exact match or embedding cosine >= SEMANTIC_CONFIG.cameraDedupeSim
+ * - Never discards an entire frame because of Jaccard overlap
  */
-export function submitLiveCaptureFrame(
+export async function submitLiveCaptureFrame(
   liveId: string,
   frameText: string,
-): LiveFrameResult {
+): Promise<LiveFrameResult & { dedupe?: 'semantic' | 'exact-only' }> {
   const record = liveSessions.get(liveId);
   if (!record) {
     throw new Error(`Live capture session not found: ${liveId}`);
@@ -297,52 +289,59 @@ export function submitLiveCaptureFrame(
     };
   }
 
-  const tokens = tokenize(canonical);
+  const existingNorms = new Set(record.capturedLines.map(normalizeLineForDedupe));
+  let candidates = lines.filter((l) => !existingNorms.has(normalizeLineForDedupe(l)));
+  let dedupeMode: 'semantic' | 'exact-only' = 'exact-only';
   let maxSim = 0;
-  for (const prev of record.tokenSets) {
-    const sim = jaccardSimilarity(tokens, prev);
-    if (sim > maxSim) maxSim = sim;
+
+  if (candidates.length > 0 && record.capturedLines.length > 0) {
+    const provider = getSemanticProvider();
+    const [candEmbeds, existEmbeds] = await Promise.all([
+      provider.embed(candidates, 'document'),
+      provider.embed(record.capturedLines, 'document'),
+    ]);
+    if (candEmbeds.ok && existEmbeds.ok) {
+      dedupeMode = 'semantic';
+      const kept: string[] = [];
+      for (let i = 0; i < candidates.length; i += 1) {
+        const cVec = candEmbeds.vectors[i] ?? [];
+        let best = 0;
+        for (let j = 0; j < existEmbeds.vectors.length; j += 1) {
+          const s = cosine(cVec, existEmbeds.vectors[j] ?? []);
+          if (s > best) best = s;
+        }
+        if (best > maxSim) maxSim = best;
+        if (best < SEMANTIC_CONFIG.cameraDedupeSim) {
+          kept.push(candidates[i]);
+        }
+      }
+      candidates = kept;
+    }
   }
 
-  if (maxSim >= NEAR_DUPLICATE_THRESHOLD) {
-    record.framesDeduped += 1;
-    return {
-      liveId,
-      accepted: false,
-      reason: 'near-identical-frame',
-      similarity: Math.round(maxSim * 1000) / 1000,
-      newLinesAdded: 0,
-      totalLines: record.capturedLines.length,
-      framesReceived: record.framesReceived,
-      framesDeduped: record.framesDeduped,
-    };
-  }
-
-  const existingSet = new Set(record.capturedLines.map((l) => l.toLowerCase()));
-  const freshLines = lines.filter((l) => !existingSet.has(l.toLowerCase()));
-  record.capturedLines.push(...freshLines);
+  record.capturedLines.push(...candidates);
   record.fingerprints.push(fp);
-  record.tokenSets.push(tokens);
   record.framesAccepted += 1;
 
   if (record.sessionId) {
     sessionManager.emit(record.sessionId, 'ingest', {
       source: 'live-capture',
       liveId,
-      newLinesAdded: freshLines.length,
+      newLinesAdded: candidates.length,
       totalLines: record.capturedLines.length,
     });
   }
 
   return {
     liveId,
-    accepted: true,
-    reason: 'accepted',
+    accepted: candidates.length > 0,
+    reason: candidates.length > 0 ? 'accepted' : 'all-lines-duplicate',
     similarity: Math.round(maxSim * 1000) / 1000,
-    newLinesAdded: freshLines.length,
+    newLinesAdded: candidates.length,
     totalLines: record.capturedLines.length,
     framesReceived: record.framesReceived,
     framesDeduped: record.framesDeduped,
+    dedupe: dedupeMode,
   };
 }
 

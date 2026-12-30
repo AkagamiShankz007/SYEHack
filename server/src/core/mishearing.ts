@@ -1,6 +1,12 @@
+import { cosine } from '../sarvam/embeddings.ts';
+import { SEMANTIC_CONFIG } from './semanticConfig.ts';
+import { getSemanticProvider } from './semanticProvider.ts';
+
 /**
- * Deterministic mishearing triage (v3 §5.3.2).
- * Never mutates verdicts automatically, produces candidate chips for the reader to confirm.
+ * Semantic mishearing triage (v3 §5.3.2 / Semantic P6).
+ * Generates candidates using consonant skeleton + Levenshtein distance (candidate generation only).
+ * Confirms a chip ONLY if swapping the heard token for the line token raises embedding similarity
+ * by at least SEMANTIC_CONFIG.mishearingMinGain. Never mutates verdicts automatically.
  */
 
 export interface MishearingCandidate {
@@ -8,19 +14,10 @@ export interface MishearingCandidate {
   heard: string;
   token: string;
   distance: number;
+  simGain?: number;
 }
 
-const COMMON_STOP = new Set([
-  'about', 'above', 'after', 'again', 'along', 'always', 'among', 'around', 'before',
-  'being', 'below', 'between', 'could', 'every', 'first', 'found', 'great', 'house',
-  'large', 'later', 'little', 'might', 'never', 'other', 'place', 'right', 'shall',
-  'should', 'since', 'small', 'still', 'story', 'their', 'there', 'these', 'thing',
-  'think', 'those', 'three', 'through', 'under', 'until', 'where', 'which', 'while',
-  'whose', 'would', 'years', 'young',
-]);
-
 function stripIndicMarks(word: string): string {
-  // Strip Devanagari & Kannada vowel signs / nukta / halant for consonant-skeleton matching
   return word.replace(/[\u0900-\u0903\u093A-\u094F\u0951-\u0957\u0962-\u0963\u0C80-\u0C83\u0CBC-\u0CCD\u0CD5-\u0CD6]/g, '');
 }
 
@@ -60,63 +57,91 @@ function tokenize(text: string): string[] {
     .filter(Boolean);
 }
 
-export function findMishearingCandidates(
+export async function findMishearingCandidates(
   lines: Array<{ id: string; text: string }>,
   transcript: string,
   targetLineIds?: Set<string>,
-): MishearingCandidate[] {
-  const docFreq = new Map<string, number>();
-  for (const line of lines) {
-    const seenInLine = new Set(tokenize(line.text).map((w) => w.toLowerCase()));
-    for (const w of seenInLine) {
-      docFreq.set(w, (docFreq.get(w) ?? 0) + 1);
-    }
-  }
-
+): Promise<MishearingCandidate[]> {
   const transcriptTokens = [...new Set(tokenize(transcript))];
   const transcriptLowerSet = new Set(transcriptTokens.map((w) => w.toLowerCase()));
-  const candidates: MishearingCandidate[] = [];
+  const rawProposals: Array<{ lineId: string; lineText: string; heard: string; token: string; distance: number; swapped: string }> = [];
 
   for (const line of lines) {
     if (targetLineIds && !targetLineIds.has(line.id)) continue;
 
     for (const token of tokenize(line.text)) {
       const lower = token.toLowerCase();
-      if (COMMON_STOP.has(lower)) continue;
-      if ((docFreq.get(lower) ?? 0) > 1) continue;
       if (transcriptLowerSet.has(lower)) continue;
 
       const indic = isIndic(token);
-      if (!indic && token.length < 5) continue;
+      if (!indic && token.length < 4) continue;
       if (indic && token.length < 3) continue;
 
       const normToken = skeleton(token);
-      const maxDist = indic
-        ? (normToken.length >= 8 ? 2 : 1)
-        : (normToken.length >= 7 ? 2 : 1);
+      const maxDist = 2;
 
-      let best: { heard: string; distance: number } | null = null;
       for (const heard of transcriptTokens) {
         if (heard.toLowerCase() === lower) continue;
         const normHeard = skeleton(heard);
         if (Math.abs(normHeard.length - normToken.length) > maxDist) continue;
         const dist = levenshtein(normToken, normHeard);
-        if (dist <= maxDist && (!best || dist < best.distance)) {
-          best = { heard, distance: dist };
+        if (dist <= maxDist) {
+          const escaped = heard.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const swapped = transcript.replace(new RegExp(`\\b${escaped}\\b`, 'i'), token);
+          if (swapped !== transcript) {
+            rawProposals.push({
+              lineId: line.id,
+              lineText: line.text,
+              heard,
+              token,
+              distance: dist,
+              swapped,
+            });
+          }
         }
-      }
-
-      if (best) {
-        candidates.push({
-          lineId: line.id,
-          heard: best.heard,
-          token,
-          distance: best.distance,
-        });
-        break; // At most one chip per line
       }
     }
   }
 
-  return candidates;
+  if (rawProposals.length === 0) return [];
+
+  // Confirm candidates semantically: no embeddings means no chips.
+  const provider = getSemanticProvider();
+  const uniqueLineTexts = [...new Set(rawProposals.map((p) => p.lineText))];
+  const [lineRes, origRes, swapRes] = await Promise.all([
+    provider.embed(uniqueLineTexts, 'document'),
+    provider.embed([transcript], 'query'),
+    provider.embed(rawProposals.map((p) => p.swapped), 'query'),
+  ]);
+
+  if (!lineRes.ok || !origRes.ok || !swapRes.ok || origRes.vectors.length === 0) {
+    return [];
+  }
+
+  const lineVecMap = new Map<string, number[]>();
+  uniqueLineTexts.forEach((t, idx) => lineVecMap.set(t, lineRes.vectors[idx] ?? []));
+  const origVec = origRes.vectors[0];
+
+  const bestByLine = new Map<string, MishearingCandidate>();
+  rawProposals.forEach((p, idx) => {
+    const lVec = lineVecMap.get(p.lineText);
+    const sVec = swapRes.vectors[idx];
+    if (!lVec || !sVec) return;
+    const origSim = cosine(origVec, lVec);
+    const swapSim = cosine(sVec, lVec);
+    const gain = swapSim - origSim;
+    if (gain < SEMANTIC_CONFIG.mishearingMinGain) return;
+    const prev = bestByLine.get(p.lineId);
+    if (!prev || gain > (prev.simGain ?? 0)) {
+      bestByLine.set(p.lineId, {
+        lineId: p.lineId,
+        heard: p.heard,
+        token: p.token,
+        distance: p.distance,
+        simGain: Math.round(gain * 1000) / 1000,
+      });
+    }
+  });
+
+  return [...bestByLine.values()];
 }

@@ -1,31 +1,56 @@
 import type { HintRequest, HintResult } from '../../../packages/contracts/index.ts';
-import { tokenizeContentWords } from './evidence.ts';
+import { getSemanticProvider } from './semanticProvider.ts';
 
 /** Frozen stall -> hint threshold (5,000 ms). */
 export const STALL_HINT_THRESHOLD_MS = 5000;
 export const MAX_WHISPER_WORDS = 6;
-export const WHISPER_AUX_MODEL = 'auxiliary-socratic-whisper-v1';
+export const WHISPER_MODEL = 'sarvam-105b';
+export const WHISPER_TEMPLATE_MODEL = 'local-template';
 
+const GENERIC_TEMPLATE_NUDGE = 'What detail stands out here?';
 const whisperCache = new Map<string, HintResult>();
 
-/**
- * Build a concise (<= 6 words) Socratic nudge that points toward context
- * without ever revealing the full stalled sentence verbatim.
- */
-export function buildSocraticNudge(sentence: string): string {
-  const tokens = tokenizeContentWords(sentence);
-  const anchor = tokens[0] ?? 'scene';
+function hasFiveWordRun(candidate: string, source: string): boolean {
+  const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, ' ').split(/\s+/).filter(Boolean);
+  const cWords = norm(candidate);
+  const sStr = ` ${norm(source).join(' ')} `;
+  if (cWords.length < 5) return false;
+  for (let i = 0; i <= cWords.length - 5; i += 1) {
+    const run = ` ${cWords.slice(i, i + 5).join(' ')} `;
+    if (sStr.includes(run)) return true;
+  }
+  return false;
+}
 
-  if (/\d+/.test(sentence)) {
-    return 'Pause, which exact number appears here?';
+/**
+ * Ask Sarvam 105B for a concise (<= 6 words) Socratic nudge from the stalled sentence only.
+ * Validates that it does not contain a 5-word verbatim run from the line.
+ * When unavailable, returns a fixed generic nudge labelled auxiliaryModel: 'local-template'.
+ */
+export async function buildSocraticNudge(sentence: string): Promise<{ text: string; auxiliaryModel: string }> {
+  const provider = getSemanticProvider();
+  const judgeRes = await provider.judge<{ nudge: string }>('whisper-hint', {
+    system:
+      'Write ONE short Socratic question (at most 6 words) to nudge a reader who paused on this sentence. ' +
+      'Never quote the sentence or give away the key answer. Return JSON: { "nudge": "..." }.',
+    user: sentence,
+    validate: (parsed) => {
+      if (!parsed || typeof parsed !== 'object') return null;
+      const nudge = (parsed as { nudge?: unknown }).nudge;
+      if (typeof nudge !== 'string') return null;
+      const trimmed = nudge.trim();
+      if (!trimmed) return null;
+      const words = trimmed.split(/\s+/).filter(Boolean);
+      if (words.length === 0 || words.length > MAX_WHISPER_WORDS + 2) return null;
+      if (hasFiveWordRun(trimmed, sentence)) return null;
+      return { nudge: words.slice(0, MAX_WHISPER_WORDS).join(' ') };
+    },
+  });
+
+  if (!judgeRes.ok) {
+    return { text: GENERIC_TEMPLATE_NUDGE, auxiliaryModel: WHISPER_TEMPLATE_MODEL };
   }
-  if (/\b(why|because|when|before|after)\b/i.test(sentence)) {
-    return 'What happened right before this moment?';
-  }
-  if (anchor.length >= 4) {
-    return `Recall the detail linked to "${anchor}".`;
-  }
-  return 'What image stood out in this line?';
+  return { text: judgeRes.value.nudge, auxiliaryModel: WHISPER_MODEL };
 }
 
 /** Validate a HintRequest against the frozen privacy-scoped contract. */
@@ -63,10 +88,10 @@ export function validateHintRequest(raw: unknown): { ok: true; value: HintReques
 }
 
 /**
- * Generate or return a cached Socratic whisper hint (F22).
+ * Generate or return a cached Socratic whisper hint (F22 / Semantic P9).
  * Only triggers when stallMs >= 5000 ms; caches per (bookId, lineId).
  */
-export function getWhisperHint(request: HintRequest): HintResult {
+export async function getWhisperHint(request: HintRequest): Promise<HintResult> {
   const startedAt = performance.now();
 
   if (request.stallMs < STALL_HINT_THRESHOLD_MS) {
@@ -74,7 +99,7 @@ export function getWhisperHint(request: HintRequest): HintResult {
       kind: 'none',
       payload: {},
       source: 'whisper',
-      auxiliaryModel: WHISPER_AUX_MODEL,
+      auxiliaryModel: WHISPER_MODEL,
       cached: false,
       budgetUsedMs: Math.max(0, Math.round(performance.now() - startedAt)),
     };
@@ -86,23 +111,22 @@ export function getWhisperHint(request: HintRequest): HintResult {
     return { ...cached, cached: true };
   }
 
-  const rawText = buildSocraticNudge(request.text);
-  const words = rawText.split(/\s+/).slice(0, MAX_WHISPER_WORDS);
-  const nudge = words.join(' ');
-
+  const generated = await buildSocraticNudge(request.text);
   const result: HintResult = {
     kind: 'whisper',
     payload: {
-      text: nudge,
-      caption: '6-word Socratic nudge (auxiliary helper)',
+      text: generated.text,
+      caption: generated.auxiliaryModel === WHISPER_MODEL ? '6-word Socratic nudge' : 'Generic reading nudge',
     },
     source: 'whisper',
-    auxiliaryModel: WHISPER_AUX_MODEL,
+    auxiliaryModel: generated.auxiliaryModel,
     cached: false,
     budgetUsedMs: Math.max(0, Math.round(performance.now() - startedAt)),
   };
 
-  whisperCache.set(cacheKey, result);
+  if (generated.auxiliaryModel === WHISPER_MODEL) {
+    whisperCache.set(cacheKey, result);
+  }
   return result;
 }
 

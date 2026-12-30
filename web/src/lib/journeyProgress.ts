@@ -107,34 +107,6 @@ export function getSampleBook(): { bookId: string; title: string; author: string
 
 const TITLE_OVERRIDES_KEY = 'kb_book_titles_v1';
 
-const HEADING_STOP_WORDS = new Set([
-  'the', 'a', 'an', 'and', 'or', 'but', 'if', 'then', 'than', 'when', 'while', 'where',
-  'with', 'without', 'from', 'into', 'onto', 'upon', 'about', 'after', 'before', 'over',
-  'under', 'near', 'through', 'during', 'until', 'for', 'of', 'in', 'on', 'at', 'to', 'by',
-  'as', 'is', 'am', 'are', 'was', 'were', 'be', 'been', 'being', 'has', 'have', 'had',
-  'do', 'does', 'did', 'will', 'would', 'shall', 'should', 'can', 'could', 'may', 'might',
-  'must', 'he', 'him', 'his', 'she', 'her', 'hers', 'they', 'them', 'their', 'we', 'us',
-  'our', 'you', 'your', 'it', 'its', 'this', 'that', 'these', 'those', 'one', 'two', 'three',
-  'some', 'any', 'all', 'very', 'just', 'only', 'also', 'even', 'more', 'most', 'such',
-  'said', 'told', 'went', 'came', 'got', 'made', 'took', 'saw', 'knew', 'know', 'knows',
-  'felt', 'feel', 'feels', 'back', 'there', 'here', 'now', 'still', 'once', 'long', 'time',
-  'away', 'like', 'down', 'out', 'up', 'never', 'always', 'every', 'ever', 'much', 'many',
-  'something', 'anything', 'nothing', 'everything', 'because', 'thought', 'think', 'thinks',
-  'looked', 'look', 'looks', 'turned', 'turn', 'started', 'start', 'wanted', 'want', 'wants',
-  'called', 'call', 'asked', 'ask', 'replied', 'began', 'begin', 'became', 'become', 'again',
-  'really', 'maybe', 'little', 'great', 'first', 'second', 'third', 'people', 'person',
-  'moment', 'years', 'year', 'later', 'finally', 'suddenly', 'quietly', 'slowly', 'quickly',
-  'happened', 'happen', 'seemed', 'seem', 'inside', 'outside', 'around', 'across', 'between',
-  'toward', 'towards', 'enough', 'whole', 'other', 'another', 'things', 'thing', 'kept', 'keep',
-  'give', 'gave', 'goes', 'gone', 'going', 'make', 'makes', 'making', 'come', 'coming', 'left',
-  'leave', 'right', 'good', 'best', 'better', 'well', 'both', 'each', 'same', 'next', 'last',
-  'own', 'yet', 'too', 'soon', 'already', 'almost', 'together', 'alone', 'small', 'large',
-  'hard', 'soft', 'high', 'deep', 'dark', 'old', 'new', 'young', 'day', 'days', 'way', 'ways',
-  'part', 'chapter', 'section', 'story', 'told', 'says', 'saying', 'told', 'heard', 'hear',
-  'find', 'found', 'show', 'showed', 'mean', 'meant', 'used', 'using', 'work', 'worked', 'need',
-  'needed', 'try', 'tried', 'trying', 'stop', 'stopped', 'live', 'lived', 'move', 'moved',
-]);
-
 /** Remove all punctuation and markdown symbols from a title or heading. */
 export function stripTitlePunctuation(raw: string): string {
   return raw
@@ -249,23 +221,6 @@ export function deriveStoryTitle(
     if (cleaned.length >= 2) return cleaned;
   }
 
-  // Whole-story theme scan when no explicit title is present.
-  const freq = new Map<string, number>();
-  for (const line of lines) {
-    for (const raw of line.text.split(/\s+/)) {
-      const token = stripTitlePunctuation(raw).toLowerCase();
-      if (token.length < 4 || HEADING_STOP_WORDS.has(token)) continue;
-      freq.set(token, (freq.get(token) ?? 0) + 1);
-    }
-  }
-  const top = [...freq.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 2)
-    .map(([w]) => toTitleCase(w));
-
-  if (top.length >= 2) return `${top[0]} and the ${top[1]}`;
-  if (top.length === 1) return `The ${top[0]}`;
-
   if (firstLine) {
     const snippet = stripTitlePunctuation(firstLine).split(/\s+/).slice(0, 4).join(' ');
     if (snippet) return toTitleCase(snippet);
@@ -274,26 +229,13 @@ export function deriveStoryTitle(
   return 'Untitled Story';
 }
 
-/** Tokenize a slice into clean, meaningful non-filler words. */
-function extractMeaningfulTerms(text: string): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const raw of text.split(/\s+/)) {
-    const cleaned = stripTitlePunctuation(raw);
-    const lower = cleaned.toLowerCase();
-    if (lower.length < 4 || HEADING_STOP_WORDS.has(lower)) continue;
-    if (/^\d+$/.test(lower)) continue;
-    counts.set(lower, (counts.get(lower) ?? 0) + 1);
-  }
-  return counts;
-}
-
-/** Build a clean, varied, punctuation-free heading for an auto-split part using TF-IDF distinctiveness. */
+/** Build a clean, structural heading for an auto-split part (explicit heading or arc label). */
 function derivePartHeading(
   slice: BookLine[],
   partIndex: number,
   totalParts: number,
-  docPartFreq: Map<string, number>,
-  usedKeywords: Set<string>,
+  _docPartFreq: Map<string, number>,
+  _usedKeywords: Set<string>,
 ): string {
   const prefix = `Part ${partIndex + 1}`;
   if (slice.length === 0) return prefix;
@@ -307,38 +249,6 @@ function derivePartHeading(
     }
   }
 
-  const combined = slice.map((l) => l.text).join(' ');
-  if (partIndex === totalParts - 1 && /\bmoral\s*:/i.test(combined)) {
-    return `${prefix} The Moral`;
-  }
-
-  const localFreq = extractMeaningfulTerms(combined);
-
-  // Score words higher when they are distinctive to THIS part rather than repeated across the whole book
-  // (prevents repeating the hero's name like "Rahul & ..." in every single part).
-  const scored: Array<[string, number]> = [];
-  for (const [term, count] of localFreq.entries()) {
-    const spread = docPartFreq.get(term) ?? 1;
-    // Penalize terms appearing in >60% of parts (e.g., main character name).
-    if (totalParts >= 3 && spread / totalParts > 0.6) continue;
-    const idf = Math.log(1 + totalParts / spread);
-    const reusePenalty = usedKeywords.has(term) ? 0.35 : 1;
-    scored.push([term, count * idf * reusePenalty]);
-  }
-
-  scored.sort((a, b) => b[1] - a[1]);
-
-  const picked = scored.slice(0, 2).map(([w]) => w);
-  for (const w of picked) usedKeywords.add(w);
-
-  if (picked.length >= 2) {
-    return `${prefix} ${toTitleCase(picked[0])} and ${toTitleCase(picked[1])}`;
-  }
-  if (picked.length === 1) {
-    return `${prefix} The ${toTitleCase(picked[0])}`;
-  }
-
-  // Gentle narrative arc fallback when parts share identical vocabulary.
   const arcLabels = ['The Beginning', 'Rising Action', 'Turning Point', 'The Resolution', 'Closing Thoughts'];
   const arcIdx = Math.min(arcLabels.length - 1, Math.round((partIndex / Math.max(1, totalParts - 1)) * (arcLabels.length - 1)));
   return `${prefix} ${arcLabels[arcIdx]}`;
@@ -455,15 +365,7 @@ export function buildChaptersFromActiveBook(): {
       }
       if (current.length > 0) buckets.push(current);
 
-      // Compute how many parts each word appears in so distinctive words win over hero names.
       const docPartFreq = new Map<string, number>();
-      for (const slice of buckets) {
-        const terms = extractMeaningfulTerms(slice.map((l) => l.text).join(' '));
-        for (const term of terms.keys()) {
-          docPartFreq.set(term, (docPartFreq.get(term) ?? 0) + 1);
-        }
-      }
-
       const usedKeywords = new Set<string>();
       for (let i = 0; i < buckets.length; i += 1) {
         const slice = buckets[i];

@@ -1,15 +1,15 @@
 import type { BookLine } from '../../../packages/contracts/index.ts';
-import { extractEvidenceSentence, tokenizeContentWords } from '../core/evidence.ts';
 import { normalizeProb, PRISM_THRESHOLDS } from '../core/thresholds.ts';
 import {
   classifySarvamHttpError,
+  isBudgetExceeded,
   isCreditsBreakerOpen,
   recordUsage,
+  recordVisitorSpend,
   SARVAM_API_BASE,
   SARVAM_RATES_INR,
 } from './client.ts';
-
-export type PrismMode = 'prism' | 'deterministic-fallback';
+import type { UnavailableReason } from './judge.ts';
 
 export interface PrismQuestion {
   type: 'noul';
@@ -20,8 +20,13 @@ export interface PrismQuestion {
 export interface PrismLineScore {
   lineId: string;
   prob: number;
-  evidence?: string;
-  mode: PrismMode;
+  requestId?: string;
+}
+
+export interface PrismBatchResponse {
+  available: boolean;
+  reason?: UnavailableReason;
+  scores: Map<string, PrismLineScore>;
   requestId?: string;
 }
 
@@ -43,41 +48,6 @@ export function buildPrismQuestion(line: BookLine): PrismQuestion {
   };
 }
 
-/**
- * Deterministic local lexical-overlap scorer used when SARVAM_API_KEY is unset
- * or when upstream Prism is unreachable (honestly tagged deterministic-fallback).
- */
-export function scoreLineDeterministic(line: BookLine, answer: string): PrismLineScore {
-  const lineTokens = tokenizeContentWords(line.text);
-  const answerSet = new Set(tokenizeContentWords(answer));
-
-  if (lineTokens.length === 0 || answerSet.size === 0) {
-    return { lineId: line.id, prob: 0, mode: 'deterministic-fallback' };
-  }
-
-  let matched = 0;
-  for (const token of lineTokens) {
-    if (answerSet.has(token)) matched += 1;
-  }
-
-  const recallRatio = matched / lineTokens.length;
-  const lineNumbers = line.text.match(/\d+/g) ?? [];
-  const answerNumbers = new Set(answer.match(/\d+/g) ?? []);
-  const missingNumber = lineNumbers.some((n) => !answerNumbers.has(n));
-
-  let rawProb = recallRatio;
-  if (missingNumber && rawProb >= PRISM_THRESHOLDS.ink) {
-    rawProb = PRISM_THRESHOLDS.ink - 0.05;
-  }
-
-  return {
-    lineId: line.id,
-    prob: normalizeProb(rawProb),
-    evidence: extractEvidenceSentence(line.text, answer, 0.25),
-    mode: 'deterministic-fallback',
-  };
-}
-
 interface SystemOneResponse {
   model?: string;
   request_id?: string;
@@ -87,27 +57,28 @@ interface SystemOneResponse {
 
 /**
  * Call Sarvam Prism via POST /v2/systemone (one request per retell, short keys L0..Ln).
- * Retries once on 429/5xx honouring Retry-After; never retries 402; falls back honestly.
+ * Retries once on 429/5xx honouring Retry-After; never retries 402.
+ * NEVER falls back to a lexical scorer. Returns available: false when Prism cannot answer.
  */
 export async function scoreLinesWithPrism(
   answer: string,
   lines: BookLine[],
-  options: { timeoutMs?: number; fetchImpl?: typeof fetch } = {},
-): Promise<PrismLineScore[]> {
+  options: { timeoutMs?: number; fetchImpl?: typeof fetch; visitorId?: string } = {},
+): Promise<PrismBatchResponse> {
+  const scores = new Map<string, PrismLineScore>();
+  if (lines.length === 0) return { available: true, scores };
+  if (isCreditsBreakerOpen()) return { available: false, reason: 'credits', scores };
+  if (isBudgetExceeded(options.visitorId)) return { available: false, reason: 'budget', scores };
+
   const apiKey = process.env.SARVAM_API_KEY;
-  if (!apiKey || isCreditsBreakerOpen() || lines.length === 0) {
-    return lines.map((line) => scoreLineDeterministic(line, answer));
-  }
+  if (!apiKey) return { available: false, reason: 'no_key', scores };
 
   const timeoutMs = options.timeoutMs ?? 15_000;
   const fetchFn = options.fetchImpl ?? fetch;
 
-  const keyToLineId = new Map<string, string>();
   const questions: Record<string, PrismQuestion> = {};
   lines.forEach((line, idx) => {
-    const qKey = `L${idx}`;
-    keyToLineId.set(qKey, line.id);
-    questions[qKey] = buildPrismQuestion(line);
+    questions[`L${idx}`] = buildPrismQuestion(line);
   });
 
   const body = JSON.stringify({
@@ -158,7 +129,11 @@ export async function scoreLinesWithPrism(
         estimatedInr: 0,
         ok: false,
       });
-      return lines.map((line) => scoreLineDeterministic(line, answer));
+      return {
+        available: false,
+        reason: response.status === 402 ? 'credits' : 'upstream',
+        scores,
+      };
     }
 
     const payload = (await response.json()) as SystemOneResponse;
@@ -168,6 +143,7 @@ export async function scoreLinesWithPrism(
       response.headers.get('request-id') ??
       undefined;
     const inputTokens = payload.usage?.input_tokens ?? 0;
+    const cost = (inputTokens / 1_000_000) * SARVAM_RATES_INR.prismInputPer1M;
 
     recordUsage({
       product: 'prism',
@@ -175,26 +151,31 @@ export async function scoreLinesWithPrism(
       requestId,
       inputTokens,
       latencyMs: Math.round(performance.now() - startedAt),
-      estimatedInr: (inputTokens / 1_000_000) * SARVAM_RATES_INR.prismInputPer1M,
+      estimatedInr: cost,
       ok: true,
     });
+    recordVisitorSpend(options.visitorId, cost);
 
     const answers = payload.answers ?? {};
-    return lines.map((line, idx) => {
-      const qKey = `L${idx}`;
-      const prob = answers[qKey]?.noul;
-      if (typeof prob !== 'number' || !Number.isFinite(prob)) {
-        return scoreLineDeterministic(line, answer);
+    lines.forEach((line, idx) => {
+      const prob = answers[`L${idx}`]?.noul;
+      if (typeof prob === 'number' && Number.isFinite(prob)) {
+        scores.set(line.id, {
+          lineId: line.id,
+          prob: normalizeProb(prob),
+          requestId,
+        });
       }
-      return {
-        lineId: line.id,
-        prob: normalizeProb(prob),
-        evidence: extractEvidenceSentence(line.text, answer, 0.25),
-        mode: 'prism',
-        requestId,
-      };
     });
-  } catch {
+
+    return {
+      available: scores.size > 0,
+      ...(scores.size === 0 ? { reason: 'upstream' as const } : {}),
+      scores,
+      requestId,
+    };
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === 'AbortError';
     recordUsage({
       product: 'prism',
       model: 'sarvam-prism',
@@ -202,7 +183,11 @@ export async function scoreLinesWithPrism(
       estimatedInr: 0,
       ok: false,
     });
-    return lines.map((line) => scoreLineDeterministic(line, answer));
+    return {
+      available: false,
+      reason: isTimeout ? 'timeout' : 'upstream',
+      scores,
+    };
   }
 }
 
@@ -218,6 +203,7 @@ export async function scoreIdeasWithPrism(
     text,
     lang: 'en',
   }));
-  const scores = await scoreLinesWithPrism(transcript, syntheticLines);
-  return scores.map((s) => s.prob >= PRISM_THRESHOLDS.ink && Boolean(s.evidence));
+  const res = await scoreLinesWithPrism(transcript, syntheticLines);
+  if (!res.available) return ideas.map(() => false);
+  return syntheticLines.map((l) => (res.scores.get(l.id)?.prob ?? 0) >= PRISM_THRESHOLDS.ink);
 }

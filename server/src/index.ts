@@ -31,7 +31,8 @@ import { handleGetBook, handleListBooks } from './routes/books.ts';
 import { handleGenerateLie, handleVerifyLie } from './routes/lie.ts';
 import { handleStt } from './routes/stt.ts';
 import { registerSampleBooks } from './core/sampleBooks.ts';
-import { getEstimatedInrToday } from './sarvam/client.ts';
+import { getEstimatedInrToday, getSpendByProductToday } from './sarvam/client.ts';
+import { getSemanticCacheStats } from './sarvam/embeddings.ts';
 import { attachRecallWebSocket } from './ws/recall.ts';
 
 const START_TIME = Date.now();
@@ -147,8 +148,9 @@ export function createAppServer(): http.Server {
         commit: process.env.RENDER_GIT_COMMIT ?? process.env.APP_COMMIT ?? 'local',
         sarvam: { configured: Boolean(process.env.SARVAM_API_KEY) },
         storage: 'browser',
-        cache: { driver: 'memory', entries: 0 },
+        cache: { driver: 'memory', ...getSemanticCacheStats() },
         spendTodayInr: getEstimatedInrToday(),
+        spendByProductInr: getSpendByProductToday(),
         uptime_s: Math.round((Date.now() - START_TIME) / 1000),
       });
       return;

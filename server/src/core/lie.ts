@@ -63,64 +63,16 @@ export function validateLie(lie: Pick<Lie, 'summary' | 'error'>, section: string
   if (!s.includes(w)) return { ok: false, reason: 'the summary does not say the wrong value' };
   if (s.includes(r)) return { ok: false, reason: 'the summary also says the true value' };
   if (!normalise(section).includes(r)) return { ok: false, reason: 'the true value is not in the text' };
+  if (lie.error.kind === 'number') {
+    const passageNums = new Set(extractNumbers(section));
+    if (passageNums.has(w)) {
+      return { ok: false, reason: 'the wrong number already appears elsewhere in the passage' };
+    }
+  }
   const sc = countSentences(lie.summary);
   if (sc < 3 || sc > 4) return { ok: false, reason: 'length' };
   if (countWords(lie.summary) > 70) return { ok: false, reason: 'length' };
   return { ok: true };
-}
-
-/** Deterministic template fallback implementing AAG v4 Appendix D.3. */
-export function buildTemplateLie(section: string): Lie | null {
-  const sentences = section
-    .split(/(?<=[.!?।])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (sentences.length === 0) return null;
-
-  const numbers = extractNumbers(section);
-  if (numbers.length > 0) {
-    const right = numbers[0];
-    const numVal = Number(right);
-    let wrong: string;
-    if (Number.isFinite(numVal)) {
-      if (/^\d{4}$/.test(right)) wrong = String(numVal + 1);
-      else if (numVal < 100) wrong = String(numVal * 2);
-      else wrong = String(numVal + 10);
-    } else {
-      wrong = `${right}1`;
-    }
-
-    const window = sentences.slice(0, Math.min(4, sentences.length));
-    while (window.length < 3) {
-      window.push('That is how the account records the event.');
-    }
-    const joined = window.join(' ');
-    const summary = joined.replace(new RegExp(`\\b${right.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), wrong);
-
-    return {
-      summary,
-      error: { kind: 'number', wrong, right },
-      source: 'template',
-    };
-  }
-
-  // Fallback for sections without numbers: swap first two capitalized proper names
-  const names = [...new Set((section.match(/\b[A-Z][a-z]{3,}\b/g) ?? []).filter((w) => !['When', 'Then', 'Along', 'Seeing', 'This', 'That'].includes(w)))];
-  if (names.length >= 2) {
-    const [right, wrong] = names;
-    const window = sentences.slice(0, Math.min(4, sentences.length));
-    while (window.length < 3) {
-      window.push('That is how the story unfolds.');
-    }
-    const summary = window.join(' ').replace(new RegExp(`\\b${right}\\b`, 'g'), wrong);
-    return {
-      summary,
-      error: { kind: 'name', wrong, right },
-      source: 'template',
-    };
-  }
-
-  return null;
 }
 
 const SYSTEM_PROMPT = `You write a short spoken summary of a passage with exactly one factual error. Rules: three or four sentences; at most 70 words; plain spoken language; confident; no hedging; never mention that there is an error. The error is one specific thing the passage states, a number, a name, a place or a direction. Return JSON only, in the form {"summary": "...", "error": {"kind": "number|name|place|direction", "wrong": "<what the summary says>", "right": "<what the passage says>"}}.`;
@@ -224,9 +176,7 @@ export async function generateLie(
     }
   }
 
-  const fallback = buildTemplateLie(sectionText);
-  if (fallback) lieCache.set(cacheKey, fallback);
-  return fallback;
+  return null;
 }
 
 export async function verifyLieCorrection(
@@ -246,27 +196,14 @@ export async function verifyLieCorrection(
     };
   }
 
-  const normCorr = normalise(correction);
-  const normRight = normalise(right);
-  const normWrong = normalise(wrong);
-
-  if (normCorr.includes(normRight) && !normCorr.includes(normWrong)) {
-    return {
-      outcome: 'caught',
-      wrong,
-      right,
-      message: `You caught it, the book said ${wrong}, the text says ${right}.`,
-    };
-  }
-
   if (process.env.SARVAM_API_KEY && !isCreditsBreakerOpen()) {
     try {
-      const scores = await scoreLinesWithPrism(
+      const prismRes = await scoreLinesWithPrism(
         correction,
         [{ id: 'lie-check', ordinal: 0, chapter: 'lie', text: `The true fact is: ${right} (not ${wrong}).`, lang: 'en' }],
         options,
       );
-      const score = scores[0];
+      const score = prismRes.scores.get('lie-check');
       if (score && score.prob >= 0.78) {
         return {
           outcome: 'caught',
@@ -277,7 +214,7 @@ export async function verifyLieCorrection(
         };
       }
     } catch {
-      // Fall through to deterministic check against section
+      // Fall through to honest unavailable/miss response
     }
   }
 

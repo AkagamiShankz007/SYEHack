@@ -74,6 +74,15 @@ export async function handleMark(req: IncomingMessage, res: ServerResponse): Pro
   try {
     const output = await markQueue.enqueue(() => markLines(parsed.value, lines), 'normal');
 
+    if (output.mode === 'judge-unavailable') {
+      sendJson(res, 503, {
+        status: 'unavailable',
+        reason: output.reason ?? 'no_key',
+        mode: output.mode,
+      });
+      return;
+    }
+
     sendJson(res, 200, {
       attemptId: output.attemptId,
       results: output.results,

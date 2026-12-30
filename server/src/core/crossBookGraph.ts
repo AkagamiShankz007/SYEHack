@@ -1,10 +1,11 @@
 import type { BookLine } from '../../../packages/contracts/index.ts';
-import { extractClaimsFromLines } from './contradictions.ts';
-import { isExactQuoteInSource } from './evidence.ts';
+import { detectCrossChapterContradictions } from './contradictions.ts';
+import type { UnavailableReason } from '../sarvam/judge.ts';
+import { SEMANTIC_CONFIG } from './semanticConfig.ts';
 
 /**
- * Cross-book contradiction graph (F25, Day 5 P1).
- * Connects conflicting claims across multiple books in a reader's library.
+ * Semantic cross-book contradiction graph (F25 / Semantic P5).
+ * Connects conflicting claims across multiple books via embedding retrieval + Sarvam 105B judgement.
  */
 
 export interface BookCorpusInput {
@@ -25,84 +26,67 @@ export interface GraphEdge {
   id: string;
   from: string;
   to: string;
-  kind: 'negation' | 'numeric';
+  kind: 'negation' | 'numeric' | 'factual';
   explanation: string;
 }
 
 export interface CrossBookContradictionGraph {
+  status: 'ok' | 'judge_unavailable';
+  reason?: UnavailableReason;
   nodes: GraphNode[];
   edges: GraphEdge[];
 }
 
-function overlapRatio(a: string[], b: string[]): number {
-  const setA = new Set(a);
-  const setB = new Set(b);
-  if (setA.size === 0 || setB.size === 0) return 0;
-  let shared = 0;
-  for (const t of setA) {
-    if (setB.has(t)) shared += 1;
-  }
-  return shared / Math.min(setA.size, setB.size);
-}
-
-export function buildCrossBookContradictionGraph(
+export async function buildCrossBookContradictionGraph(
   books: BookCorpusInput[],
-  minOverlap = 0.45,
-): CrossBookContradictionGraph {
+  candidateMinSim = SEMANTIC_CONFIG.contradictionCandidateMinSim,
+): Promise<CrossBookContradictionGraph> {
   const nodeMap = new Map<string, GraphNode>();
   const edges: GraphEdge[] = [];
-  const allClaims = books.flatMap((book) => {
-    const byLine = new Map(book.lines.map((l) => [l.id, l.text]));
-    return extractClaimsFromLines(book.bookId, book.lines).map((claim) => ({
-      ...claim,
-      title: book.title,
-      source: byLine.get(claim.lineId) ?? '',
-    }));
-  });
+  const metaByLine = new Map<string, { bookId: string; title: string; chapter: string }>();
 
-  for (let i = 0; i < allClaims.length; i += 1) {
-    for (let j = i + 1; j < allClaims.length; j += 1) {
-      const a = allClaims[i];
-      const b = allClaims[j];
-      if (a.bookId === b.bookId) continue;
+  const taggedLines: BookLine[] = books.flatMap((book) =>
+    book.lines.map((line) => {
+      metaByLine.set(line.id, { bookId: book.bookId, title: book.title, chapter: line.chapter });
+      // Tag chapter with bookId so cross-book pairs are evaluated as different chapters.
+      return { ...line, chapter: `${book.bookId}::${line.chapter}` };
+    }),
+  );
 
-      if (overlapRatio(a.tokens, b.tokens) < minOverlap) continue;
-      if (!isExactQuoteInSource(a.source, a.text) || !isExactQuoteInSource(b.source, b.text)) continue;
-
-      const numsA = new Set(a.numbers);
-      const numsB = new Set(b.numbers);
-      const numericConflict =
-        numsA.size > 0 && numsB.size > 0 && ![...numsA].some((n) => numsB.has(n));
-      const polarityConflict = a.polarity !== b.polarity;
-      if (!numericConflict && !polarityConflict) continue;
-
-      const nodeAId = `${a.bookId}:${a.lineId}`;
-      const nodeBId = `${b.bookId}:${b.lineId}`;
-      nodeMap.set(nodeAId, {
-        id: nodeAId,
-        bookId: a.bookId,
-        title: a.title,
-        chapter: a.chapter,
-        quote: a.text,
-      });
-      nodeMap.set(nodeBId, {
-        id: nodeBId,
-        bookId: b.bookId,
-        title: b.title,
-        chapter: b.chapter,
-        quote: b.text,
-      });
-      edges.push({
-        id: `edge-${nodeAId}-${nodeBId}`,
-        from: nodeAId,
-        to: nodeBId,
-        kind: numericConflict ? 'numeric' : 'negation',
-        explanation: numericConflict
-          ? `Conflicting numbers across "${a.title}" and "${b.title}".`
-          : `Opposite polarity statements across "${a.title}" and "${b.title}".`,
-      });
-    }
+  const res = await detectCrossChapterContradictions('cross-book', taggedLines, candidateMinSim);
+  if (res.status === 'judge_unavailable') {
+    return { status: 'judge_unavailable', reason: res.reason, nodes: [], edges: [] };
   }
 
-  return { nodes: [...nodeMap.values()], edges };
+  for (const ctr of res.contradictions) {
+    const metaA = metaByLine.get(ctr.claimA.lineId);
+    const metaB = metaByLine.get(ctr.claimB.lineId);
+    if (!metaA || !metaB || metaA.bookId === metaB.bookId) continue;
+
+    const nodeAId = `${metaA.bookId}:${ctr.claimA.lineId}`;
+    const nodeBId = `${metaB.bookId}:${ctr.claimB.lineId}`;
+    nodeMap.set(nodeAId, {
+      id: nodeAId,
+      bookId: metaA.bookId,
+      title: metaA.title,
+      chapter: metaA.chapter,
+      quote: ctr.claimA.quote,
+    });
+    nodeMap.set(nodeBId, {
+      id: nodeBId,
+      bookId: metaB.bookId,
+      title: metaB.title,
+      chapter: metaB.chapter,
+      quote: ctr.claimB.quote,
+    });
+    edges.push({
+      id: `edge-${nodeAId}-${nodeBId}`,
+      from: nodeAId,
+      to: nodeBId,
+      kind: ctr.kind,
+      explanation: ctr.explanation,
+    });
+  }
+
+  return { status: 'ok', nodes: [...nodeMap.values()], edges };
 }
