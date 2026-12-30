@@ -59,6 +59,7 @@ export async function classifyDistortion(
       'Classify how the reader recall diverged from the book sentence into EXACTLY ONE category: ' +
       '"accurate", "omission", "digit_drift", "polarity_flip", "substitution", or "fabrication". ' +
       'Paraphrases with the same meaning (e.g. "never married" vs "was unmarried", "went into" vs "went to" or "entered") are "accurate". ' +
+      'If the reader reverses negation or affirmation (e.g. book says "A lion went into the forest" and reader says "The lion never entered the woods"), ALWAYS choose "polarity_flip", NOT "substitution". ' +
       'Return JSON: { "category": "...", "confidence": 0.0-1.0, "explanation": "short sentence", "quoteFromBook": "exact substring", "quoteFromYou": "exact substring" }.',
     user: JSON.stringify({ bookSays, youSaid }),
     validate: (parsed) => {

@@ -179,6 +179,7 @@ export interface LiveFrameResult {
 }
 
 import { cosine } from '../sarvam/embeddings.ts';
+import { splitIntoSentences } from './evidence.ts';
 import { SEMANTIC_CONFIG } from './semanticConfig.ts';
 import { getSemanticProvider } from './semanticProvider.ts';
 
@@ -258,7 +259,7 @@ export async function submitLiveCaptureFrame(
   record.framesReceived += 1;
   record.updatedAt = new Date().toISOString();
 
-  const lines = segmentOcrLines(frameText);
+  const lines = segmentOcrLines(frameText).flatMap((l) => splitIntoSentences(l));
   if (lines.length === 0) {
     record.framesDeduped += 1;
     return {
